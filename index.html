@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>ケヤキセ風パズル（手数ミッション・ボム保護版）</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background-color: #f4f6f8;
+      user-select: none;
+      margin: 0;
+      padding: 14px;
+    }
+    #header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    #pt-board {
+      font-size: 14px;
+      font-weight: bold;
+      background: #fff;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid #ddd;
+    }
+    button, .file-btn {
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: bold;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      display: inline-block;
+    }
+    button:hover, .file-btn:hover {
+      background: #eee;
+    }
+    button.gacha-btn {
+      background: #ff9f43;
+      color: #fff;
+      border-color: #e67e22;
+    }
+    button.gacha-btn:hover {
+      background: #f39c12;
+    }
+
+    /* ステージ・手数・ミッションバー */
+    #status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 408px;
+      max-width: 96vw;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 8px 14px;
+      margin-bottom: 8px;
+      box-sizing: border-box;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .stat-box {
+      text-align: center;
+    }
+    .stat-label {
+      font-size: 10px;
+      color: #666;
+      font-weight: bold;
+    }
+    .stat-val {
+      font-size: 18px;
+      font-weight: bold;
+      color: #222;
+    }
+    #moves-val.low {
+      color: #e74c3c;
+    }
+    #mission-box {
+      flex: 1;
+      margin: 0 12px;
+      padding: 4px 10px;
+      background: #f8f9fa;
+      border-radius: 6px;
+      border-left: 4px solid #3498db;
+      text-align: left;
+    }
+    #mission-title {
+      font-size: 11px;
+      font-weight: bold;
+      color: #3498db;
+    }
+    #mission-progress {
+      font-size: 13px;
+      font-weight: bold;
+      color: #222;
+      margin-top: 2px;
+    }
+
+    #boost-status {
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 6px;
+      min-height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* デッキ表示エリア（5人枠） */
+    #deck-area {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      width: 640px;
+      max-width: 98vw;
+      justify-content: center;
+    }
+    .member-slot {
+      flex: 1;
+      min-width: 0;
+      background: #fff;
+      border-radius: 10px;
+      padding: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      text-align: center;
+      border: 2px solid #ddd;
+      position: relative;
+      transition: transform 0.15s, box-shadow 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .member-slot.ready {
+      border-color: #ff9f43;
+      box-shadow: 0 0 14px rgba(255, 159, 67, 0.8);
+      cursor: pointer;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .card-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 4px;
+      border: 2px solid #ccc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #eef1f5;
+      font-size: 13px;
+      font-weight: bold;
+      color: #fff;
+      position: relative;
+    }
+    .card-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .rarity-badge {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      font-size: 9px;
+      font-weight: bold;
+      padding: 1px 4px;
+      border-radius: 4px;
+      color: #fff;
+      background: #7f8c8d;
+    }
+    .rarity-SSR { background: linear-gradient(45deg, #f39c12, #e74c3c); }
+    .rarity-SR { background: #8e44ad; }
+    .rarity-R { background: #3498db; }
+
+    .member-name {
+      font-size: 11px;
+      font-weight: bold;
+      margin-bottom: 2px;
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .skill-desc {
+      font-size: 9.5px;
+      color: #555;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+    .gauge-bg {
+      width: 100%;
+      height: 7px;
+      background: #e0e0e0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .gauge-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s;
+    }
+    .gauge-text {
+      font-size: 9.5px;
+      font-weight: bold;
+      margin-top: 2px;
+      color: #444;
+    }
+
+    /* パズル盤面 */
+    #board-wrapper {
+      position: relative;
+    }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(6, 56px);
+      grid-template-rows: repeat(6, 56px);
+      gap: 6px;
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    .gem {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: #222;
+      box-sizing: border-box;
+      box-shadow: inset 0 -3px 6px rgba(0,0,0,0.12);
+      transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.2s;
+    }
+    .gem.selected {
+      transform: scale(0.85);
+      box-shadow: 0 0 0 4px #333;
+      transition: transform 0.1s;
+    }
+    .gem.vanishing {
+      transform: scale(0.1);
+      opacity: 0;
+    }
+    .gem.bomb {
+      background: radial-gradient(circle at 30% 30%, #ff7675, #d63031) !important;
+      color: #fff;
+      font-size: 12px;
+      border: 3px solid #ffeaa7;
+      box-shadow: 0 2px 6px rgba(214, 48, 49, 0.5);
+    }
+
+    /* カットイン演出 */
+    #cutin-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      border-radius: 12px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      z-index: 50;
+      pointer-events: none;
+    }
+    #cutin-overlay.active {
+      display: flex;
+      animation: cutinAnim 0.85s ease-out forwards;
+    }
+    @keyframes cutinAnim {
+      0% { opacity: 0; transform: scale(0.85); }
+      20% { opacity: 1; transform: scale(1.02); }
+      80% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.05); }
+    }
+    #cutin-img-box {
+      width: 140px;
+      height: 140px;
+      border-radius: 16px;
+      border: 4px solid #fff;
+      overflow: hidden;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: bold;
+    }
+    #cutin-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    #cutin-name {
+      font-size: 20px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    #cutin-skill {
+      font-size: 13px;
+      background: rgba(255,255,255,0.2);
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+
+    /* リザルトオーバーレイ（クリア / 失敗） */
+    #result-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 24, 30, 0.88);
+      border-radius: 12px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      z-index: 60;
+      padding: 20px;
+      text-align: center;
+    }
+    #result-overlay.open {
+      display: flex;
+    }
+    #result-title {
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    #result-detail {
+      font-size: 13px;
+      line-height: 1.7;
+      margin-bottom: 16px;
+      background: rgba(255,255,255,0.1);
+      padding: 10px 16px;
+      border-radius: 8px;
+      width: 85%;
+    }
+    #result-btn {
+      background: #ff9f43;
+      color: #fff;
+      border: none;
+      padding: 10px 24px;
+      font-size: 15px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* 共通モーダル */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal.open {
+      display: flex;
+    }
+    .modal-content {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      width: 410px;
+      max-height: 85vh;
+      overflow-y: auto;
+      text-align: center;
+    }
+    .modal-title {
+      font-size: 17px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    /* ガチャ結果カード表示 */
+    #gacha-results {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin: 16px 0;
+    }
+    .gacha-card {
+      width: 100px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      padding: 8px;
+      background: #fafafa;
+      animation: popIn 0.35s ease-out;
+    }
+    .gacha-card.SSR {
+      border-color: #f39c12;
+      background: #fffdf5;
+      box-shadow: 0 0 12px rgba(243, 156, 18, 0.5);
+    }
+    .gacha-card.SR {
+      border-color: #8e44ad;
+      background: #fbf5ff;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .gacha-card-img {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 6px;
+      border-radius: 8px;
+      overflow: hidden;
+      font-weight: bold;
+      color: #fff;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gacha-card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* 編成リスト */
+    .roster-item {
+      display: flex;
+      align-items: center;
+      padding: 8px 10px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .roster-item.picked {
+      background: #eef7ff;
+      border-color: #3498db;
+    }
+    .mini-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-weight: bold;
+      color: #fff;
+      font-size: 12px;
+    }
+    .mini-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="header">
+    <div id="pt-board">ガチャPt: <span id="gacha-pt">1000</span></div>
+    <button id="open-gacha-btn" class="gacha-btn">ガチャ (1a)</button>
+    <button id="open-deck-btn">編成 (5人)</button>
+    <button id="retry-stage-btn">やり直し</button>
+    <label class="file-btn">
+      Excel読込
+      <input type="file" id="excel-input" accept=".xlsx,.xls" style="display:none;">
+    </label>
+  </div>
+
+  <!-- ステージ・手数・ミッション表示 -->
+  <div id="status-bar">
+    <div class="stat-box">
+      <div class="stat-label">残り手数</div>
+      <div class="stat-val" id="moves-val">15</div>
+    </div>
+    <div id="mission-box">
+      <div id="mission-title">STAGE 1 ミッション</div>
+      <div id="mission-progress">スコア 3,000 到達 (0 / 3,000)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">SCORE</div>
+      <div class="stat-val" id="score">0</div>
+    </div>
+  </div>
+
+  <!-- 特定色出現率アップの残りターン表示 -->
+  <div id="boost-status"></div>
+
+  <!-- 編成中の5人スロット -->
+  <div id="deck-area"></div>
+
+  <!-- パズル盤面 -->
+  <div id="board-wrapper">
+    <div id="board"></div>
+
+    <!-- スキルカットイン -->
+    <div id="cutin-overlay">
+      <div id="cutin-img-box"></div>
+      <div id="cutin-name"></div>
+      <div id="cutin-skill"></div>
+    </div>
+
+    <!-- クリア / 失敗リザルト画面 -->
+    <div id="result-overlay">
+      <div id="result-title">STAGE CLEAR!</div>
+      <div id="result-detail"></div>
+      <button id="result-btn">次のステージへ</button>
+    </div>
+  </div>
+
+  <!-- ガチャモーダル -->
+  <div id="gacha-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-title">第1弾ガチャ [1a]</div>
+      <div style="font-size:12px; color:#555;">ステージクリア時のスコアがガチャPtになります（1000Pt = 1回）</div>
+      <div style="margin-top:12px; display:flex; gap:10px; justify-content:center;">
+        <button id="pull-1-btn" class="gacha-btn">1回引く (1000Pt)</button>
+        <button id="pull-5-btn" class="gacha-btn">5連ガチャ (4500Pt)</button>
+      </div>
+      <div id="gacha-results"></div>
+      <div style="margin-top: 12px;">
+        <button id="close-gacha-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 編成モーダル -->
+  <div id="deck-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-title">デッキ編成（所持カードから5人選択）</div>
+      <div id="roster-list" style="margin-top:10px;"></div>
+      <div style="text-align: right; margin-top: 12px;">
+        <button id="close-deck-btn">決定して閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TARGET_PACK = '1a';
+    const DECK_SIZE = 5;
+    const ROWS = 6;
+    const COLS = 6;
+    const CELL_PITCH = 62;
+
+    const COLOR_MAP = {
+      red: '#e74c3c',
+      blue: '#5dade2',
+      green: '#5eb954',
+      pink: '#f8a5c2',
+      yellow: '#f7d794'
+    };
+    const COLORS = [
+      COLOR_MAP.red,
+      COLOR_MAP.blue,
+      COLOR_MAP.green,
+      COLOR_MAP.pink,
+      COLOR_MAP.yellow
+    ];
+
+    const COLOR_LABEL_MAP = {
+      [COLOR_MAP.red]: '赤',
+      [COLOR_MAP.blue]: '青',
+      [COLOR_MAP.green]: '緑',
+      [COLOR_MAP.pink]: 'サクラピンク',
+      [COLOR_MAP.yellow]: '黄色'
+    };
+
+    const BOMB_THRESHOLD = 6;
+    const BOOST_WEIGHT = 3;
+    const MOVE_BONUS_PER_TURN = 1500; // 早くクリアしたときの残り1手あたりボーナス
+
+    // ステージ・ミッション定義
+    const STAGES = [
+      { stage: 1, moves: 14, type: 'score', target: 3500, label: 'スコア 3,500 到達' },
+      { stage: 2, moves: 16, type: 'color', color: COLOR_MAP.pink, target: 18, label: 'サクラピンク玉を 18個 消去' },
+      { stage: 3, moves: 18, type: 'color', color: COLOR_MAP.green, target: 24, label: '緑玉を 24個 消去' },
+      { stage: 4, moves: 18, type: 'score', target: 8000, label: 'スコア 8,000 到達' },
+      { stage: 5, moves: 20, type: 'totalGems', target: 65, label: 'パズル玉を合計 65個 消去' }
+    ];
+
+    let currentStageIdx = 0;
+    let movesLeft = 14;
+    let stageScore = 0;
+    let clearedByColor = {};
+    let totalClearedGems = 0;
+    let isStageEnded = false;
+
+    function normalizeColor(val) {
+      if (!val) return COLOR_MAP.green;
+      const raw = String(val).trim();
+      const lower = raw.toLowerCase();
+
+      const aliasMap = {
+        '赤': COLOR_MAP.red, 'red': COLOR_MAP.red, '#e74c3c': COLOR_MAP.red,
+        '青': COLOR_MAP.blue, '空色': COLOR_MAP.blue, '水色': COLOR_MAP.blue, 'blue': COLOR_MAP.blue, 'skyblue': COLOR_MAP.blue, '#5dade2': COLOR_MAP.blue,
+        '緑': COLOR_MAP.green, 'green': COLOR_MAP.green, '#5eb954': COLOR_MAP.green,
+        'サクラピンク': COLOR_MAP.pink, 'さくらピンク': COLOR_MAP.pink, '桜ピンク': COLOR_MAP.pink, 'ピンク': COLOR_MAP.pink, 'pink': COLOR_MAP.pink, '#f8a5c2': COLOR_MAP.pink,
+        '黄色': COLOR_MAP.yellow, '黄': COLOR_MAP.yellow, 'yellow': COLOR_MAP.yellow, '#f7d794': COLOR_MAP.yellow
+      };
+      return aliasMap[raw] || aliasMap[lower] || raw;
+    }
+
+    function getGaugeColor(hexColor) {
+      if (hexColor === COLOR_MAP.yellow) return '#d4a017';
+      if (hexColor === COLOR_MAP.pink) return '#d66b92';
+      return hexColor;
+    }
+
+    let masterCards = [
+      { pack: '1a', id: '1101', name: '［愛MUSTBE］谷口愛季', short: 'MB谷口', rarity: 'SSR', rate: 1, color: normalizeColor('pink'), imageUrl: './images/1a_ssr_taniguchi.jpg', maxGauge: 15, desc: '縦2列を消す', skillType: 'clearCols', skillParam: '2' },
+      { pack: '1a', id: '1102', name: '［愛MUSTBE］山川宇衣', short: 'MB山川', rarity: 'SSR', rate: 1, color: normalizeColor('blue'), imageUrl: './images/1a_ssr_yamakawa.jpg', maxGauge: 12, desc: 'ランダムな7個を青玉に変化', skillType: 'convert', skillParam: 'blue,7' },
+      { pack: '1a', id: '1103', name: '［愛MUSTBE］山﨑天', short: 'MB山﨑', rarity: 'SSR', rate: 1, color: normalizeColor('green'), imageUrl: './images/1a_ssr_yamasaki.jpg', maxGauge: 18, desc: 'ランダムな3マスにボムを生成', skillType: 'spawnBomb', skillParam: '3' },
+      { pack: '1a', id: '1104', name: '［愛MUSTBE］森田ひかる', short: 'MB森田', rarity: 'SSR', rate: 1, color: normalizeColor('red'), imageUrl: './images/1a_ssr_morita.jpg', maxGauge: 20, desc: '4ターン赤玉が落ちてきやすくなる', skillType: 'boostDrop', skillParam: 'red,4' },
+      { pack: '1a', id: '1105', name: '［愛MUSTBE］守屋麗奈', short: 'MB守屋', rarity: 'SSR', rate: 1, color: normalizeColor('yellow'), imageUrl: './images/1a_ssr_moriya.jpg', maxGauge: 14, desc: '黄玉を全て消す', skillType: 'clearColor', skillParam: 'yellow' }
+    ];
+
+    let ownedIds = new Set();
+    let deck = [];
+
+    let grid = [];
+    let selected = [];
+    let isDragging = false;
+    let isAnimating = false;
+    let gachaPt = 1000;
+
+    let boostColor = null;
+    let boostTurns = 0;
+
+    const boardEl = document.getElementById('board');
+    const scoreEl = document.getElementById('score');
+    const movesValEl = document.getElementById('moves-val');
+    const missionTitleEl = document.getElementById('mission-title');
+    const missionProgressEl = document.getElementById('mission-progress');
+    const gachaPtEl = document.getElementById('gacha-pt');
+    const boostStatusEl = document.getElementById('boost-status');
+    const deckAreaEl = document.getElementById('deck-area');
+    const deckModalEl = document.getElementById('deck-modal');
+    const gachaModalEl = document.getElementById('gacha-modal');
+    const rosterListEl = document.getElementById('roster-list');
+    const cutinOverlayEl = document.getElementById('cutin-overlay');
+    const resultOverlayEl = document.getElementById('result-overlay');
+
+    function getCurrentStage() {
+      return STAGES[currentStageIdx % STAGES.length];
+    }
+
+    // 多く消すほど1個あたりのスコア単価が高くなる計算式
+    function calcChainScore(count) {
+      if (count <= 0) return 0;
+      const unitScore = 100 + Math.max(0, count - 3) * 25;
+      return count * unitScore;
+    }
+
+    function updateStatusUI() {
+      const st = getCurrentStage();
+      movesValEl.textContent = movesLeft;
+      movesValEl.classList.toggle('low', movesLeft <= 3);
+      scoreEl.textContent = stageScore.toLocaleString();
+      missionTitleEl.textContent = `STAGE ${currentStageIdx + 1} ミッション`;
+
+      if (st.type === 'score') {
+        missionProgressEl.textContent = `${st.label} (${stageScore.toLocaleString()} / ${st.target.toLocaleString()})`;
+      } else if (st.type === 'color') {
+        const cur = clearedByColor[st.color] || 0;
+        missionProgressEl.textContent = `${st.label} (${cur} / ${st.target})`;
+      } else if (st.type === 'totalGems') {
+        missionProgressEl.textContent = `${st.label} (${totalClearedGems} / ${st.target})`;
+      }
+    }
+
+    function recordClearedGems(colorCounts, totalCount) {
+      totalClearedGems += totalCount;
+      for (const [col, cnt] of Object.entries(colorCounts)) {
+        clearedByColor[col] = (clearedByColor[col] || 0) + cnt;
+      }
+      updateStatusUI();
+    }
+
+    // クリア・失敗判定（アニメーション完了後にチェック）
+    function checkStageOutcome() {
+      if (isStageEnded) return;
+      const st = getCurrentStage();
+
+      let isCleared = false;
+      if (st.type === 'score' && stageScore >= st.target) isCleared = true;
+      if (st.type === 'color' && (clearedByColor[st.color] || 0) >= st.target) isCleared = true;
+      if (st.type === 'totalGems' && totalClearedGems >= st.target) isCleared = true;
+
+      if (isCleared) {
+        isStageEnded = true;
+        const speedBonus = movesLeft * MOVE_BONUS_PER_TURN;
+        const finalScore = stageScore + speedBonus;
+        stageScore = finalScore;
+        gachaPt += finalScore;
+        scoreEl.textContent = finalScore.toLocaleString();
+        gachaPtEl.textContent = gachaPt.toLocaleString();
+
+        document.getElementById('result-title').textContent = 'STAGE CLEAR';
+        document.getElementById('result-title').style.color = '#ff9f43';
+        document.getElementById('result-detail').innerHTML = `
+          パズルスコア: ${(finalScore - speedBonus).toLocaleString()}<br>
+          残り手数ボーナス (${movesLeft}手 × ${MOVE_BONUS_PER_TURN.toLocaleString()}): +${speedBonus.toLocaleString()}<br>
+          <strong>最終スコア: ${finalScore.toLocaleString()}（ガチャPt獲得）</strong>
+        `;
+        const btn = document.getElementById('result-btn');
+        btn.textContent = '次のステージへ';
+        btn.onclick = () => {
+          currentStageIdx += 1;
+          startStage();
+        };
+        resultOverlayEl.classList.add('open');
+        return;
+      }
+
+      if (movesLeft <= 0) {
+        isStageEnded = true;
+        document.getElementById('result-title').textContent = 'OUT OF MOVES';
+        document.getElementById('result-title').style.color = '#ff7675';
+        document.getElementById('result-detail').innerHTML = `
+          手数上限に達しました。<br>
+          最終スコア: ${stageScore.toLocaleString()}
+        `;
+        const btn = document.getElementById('result-btn');
+        btn.textContent = 'もう一度挑戦する';
+        btn.onclick = () => {
+          startStage();
+        };
+        resultOverlayEl.classList.add('open');
+      }
+    }
+
+    function startStage() {
+      const st = getCurrentStage();
+      movesLeft = st.moves;
+      stageScore = 0;
+      clearedByColor = {};
+      totalClearedGems = 0;
+      isStageEnded = false;
+      isDragging = false;
+      selected = [];
+      boostColor = null;
+      boostTurns = 0;
+      deck.forEach(m => { m.gauge = 0; });
+
+      resultOverlayEl.classList.remove('open');
+      renderBoostStatus();
+      renderDeck();
+      updateStatusUI();
+      initBoard();
+    }
+
+    function renderBoostStatus() {
+      if (boostColor && boostTurns > 0) {
+        const label = COLOR_LABEL_MAP[boostColor] || boostColor;
+        boostStatusEl.textContent = `【${label}】が落ちてきやすい（残り ${boostTurns} ターン）`;
+        boostStatusEl.style.color = getGaugeColor(boostColor);
+      } else {
+        boostStatusEl.textContent = '';
+      }
+    }
+
+    function consumeBoostTurn() {
+      if (boostTurns > 0) {
+        boostTurns -= 1;
+        if (boostTurns <= 0) {
+          boostColor = null;
+          boostTurns = 0;
+        }
+        renderBoostStatus();
+      }
+    }
+
+    function pickGemColor() {
+      if (!boostColor || boostTurns <= 0) {
+        return COLORS[Math.floor(Math.random() * COLORS.length)];
+      }
+      const weighted = COLORS.map(col => ({
+        color: col,
+        weight: col === boostColor ? BOOST_WEIGHT : 1
+      }));
+      const totalWeight = weighted.reduce((sum, item) => sum + item.weight, 0);
+      let r = Math.random() * totalWeight;
+      for (const item of weighted) {
+        if (r < item.weight) return item.color;
+        r -= item.weight;
+      }
+      return COLORS[0];
+    }
+
+    function parseExcelRows(rows) {
+      return rows
+        .filter(r => String(r.pack || '').trim() === TARGET_PACK && r.id && r.name)
+        .map(r => {
+          const rawSkillType = String(r.skillType || r.skilltype || 'clearCenter').trim();
+          const normalizedSkillType = rawSkillType === 'bootDrop' ? 'boostDrop' : rawSkillType;
+
+          return {
+            pack: String(r.pack).trim(),
+            id: String(r.id).trim(),
+            name: String(r.name).trim(),
+            short: String(r.short || String(r.name).slice(0, 4)).trim(),
+            rarity: String(r.rarity || 'R').trim().toUpperCase(),
+            rate: Number(r.rate) || 1,
+            color: normalizeColor(r.color),
+            imageUrl: r.image ? `./images/${String(r.image).trim()}` : '',
+            maxGauge: Number(r.maxGauge || r.maxgauge) || 15,
+            desc: String(r.desc || r.desk || '').trim(),
+            skillType: normalizedSkillType,
+            skillParam: String(r.skillParam || r.skillparam || '').trim()
+          };
+        });
+    }
+
+    async function loadDefaultExcel() {
+      try {
+        const res = await fetch(`./cards.xlsx?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('cards.xlsx not found');
+        const buf = await res.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+        const parsed = parseExcelRows(rows);
+        if (parsed.length >= DECK_SIZE) {
+          masterCards = parsed;
+        }
+      } catch (e) {
+        // 初期データで動作
+      }
+      resetInitialInventory();
+    }
+
+    document.getElementById('excel-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const wb = XLSX.read(ev.target.result, { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+        const parsed = parseExcelRows(rows);
+        if (parsed.length < DECK_SIZE) {
+          alert(`pack「${TARGET_PACK}」のカードが${DECK_SIZE}枚未満です。`);
+          return;
+        }
+        masterCards = parsed;
+        resetInitialInventory();
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    function resetInitialInventory() {
+      const rCards = masterCards.filter(c => c.rarity === 'R');
+      const initial5 = [...rCards];
+      for (const c of masterCards) {
+        if (initial5.length >= DECK_SIZE) break;
+        if (!initial5.some(item => item.id === c.id)) {
+          initial5.push(c);
+        }
+      }
+      const picked = initial5.slice(0, DECK_SIZE);
+      ownedIds = new Set(picked.map(c => c.id));
+      deck = picked.map(c => ({ ...c, gauge: 0 }));
+      startStage();
+    }
+
+    function createAvatarHTML(member) {
+      const bg = getGaugeColor(member.color);
+      return `
+        <div style="width:100%; height:100%; background:${bg}; display:flex; align-items:center; justify-content:center;">
+          <img src="${member.imageUrl}" alt="${member.name}"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+          <span style="display:none;">${member.short}</span>
+        </div>
+      `;
+    }
+
+    function renderDeck() {
+      deckAreaEl.innerHTML = '';
+      deck.forEach((member, idx) => {
+        const pct = Math.min(100, Math.floor((member.gauge / member.maxGauge) * 100));
+        const isReady = member.gauge >= member.maxGauge;
+
+        const slot = document.createElement('div');
+        slot.className = 'member-slot' + (isReady ? ' ready' : '');
+        slot.innerHTML = `
+          <span class="rarity-badge rarity-${member.rarity}">${member.rarity}</span>
+          <div class="card-avatar" style="border-color:${getGaugeColor(member.color)};">
+            ${createAvatarHTML(member)}
+          </div>
+          <div class="member-name">${member.name}</div>
+          <div class="skill-desc">${member.desc}</div>
+          <div class="gauge-bg">
+            <div class="gauge-fill" style="width:${pct}%; background:${getGaugeColor(member.color)};"></div>
+          </div>
+          <div class="gauge-text">${isReady ? 'SKILL OK' : `${pct}%`}</div>
+        `;
+
+        if (isReady) {
+          slot.addEventListener('click', () => {
+            if (!isAnimating && !isStageEnded) activateSkill(idx);
+          });
+        }
+        deckAreaEl.appendChild(slot);
+      });
+    }
+
+    function playCutin(member, callback) {
+      document.getElementById('cutin-img-box').innerHTML = createAvatarHTML(member);
+      document.getElementById('cutin-name').textContent = member.name;
+      document.getElementById('cutin-skill').textContent = member.desc;
+
+      cutinOverlayEl.classList.remove('active');
+      void cutinOverlayEl.offsetWidth;
+      cutinOverlayEl.classList.add('active');
+
+      setTimeout(() => {
+        cutinOverlayEl.classList.remove('active');
+        callback();
+      }, 750);
+    }
+
+    function chargeSkills(colorCounts) {
+      deck.forEach(member => {
+        const matched = colorCounts[member.color] || 0;
+        if (matched > 0) {
+          member.gauge = Math.min(member.maxGauge, member.gauge + matched);
+        }
+      });
+      renderDeck();
+    }
+
+    function getCenterIndices(maxLen, count) {
+      const clamped = Math.min(maxLen, Math.max(1, count));
+      const start = Math.floor((maxLen - clamped) / 2);
+      return Array.from({ length: clamped }, (_, i) => start + i);
+    }
+
+    // スキル発動（ボムは一切消さず・上書きせず保護する）
+    function activateSkill(deckIndex) {
+      const member = deck[deckIndex];
+      if (member.gauge < member.maxGauge || isStageEnded) return;
+
+      member.gauge = 0;
+      renderDeck();
+      isAnimating = true;
+
+      playCutin(member, () => {
+        const type = member.skillType;
+        const params = member.skillParam.split(',').map(s => s.trim());
+
+        if (type === 'boostDrop') {
+          const targetColor = normalizeColor(params[0]) || member.color;
+          const turns = Number(params[1]) || 3;
+          boostColor = targetColor;
+          boostTurns = turns;
+          renderBoostStatus();
+          render(false);
+          isAnimating = false;
+
+        } else if (type === 'convert') {
+          const targetColor = normalizeColor(params[0]) || member.color;
+          const count = Number(params[1]) || 6;
+          const candidates = [];
+          for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+              // ボムは色変化対象から除外
+              if (grid[r][c] && !grid[r][c].isBomb && grid[r][c].color !== targetColor) {
+                candidates.push({ r, c });
+              }
+            }
+          }
+          shuffle(candidates);
+          candidates.slice(0, count).forEach(pos => {
+            grid[pos.r][pos.c].color = targetColor;
+          });
+          render(false);
+          isAnimating = false;
+
+        } else if (type === 'spawnBomb') {
+          const count = Number(params[0]) || 2;
+          const candidates = [];
+          for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+              // すでにボムがあるマスには生成しない
+              if (grid[r][c] && !grid[r][c].isBomb) {
+                candidates.push({ r, c });
+              }
+            }
+          }
+          shuffle(candidates);
+          candidates.slice(0, count).forEach(pos => {
+            grid[pos.r][pos.c] = createCell(true, 0);
+          });
+          render(false);
+          isAnimating = false;
+
+        } else {
+          // 消去系スキル：grid[r][c].isBomb が true のマスは絶対に消さない
+          const targets = [];
+          const colorCounts = {};
+          const numParam = Number(params[0]) || 1;
+          const targetRows = type === 'clearRows' ? getCenterIndices(ROWS, numParam) : [];
+          const targetCols = type === 'clearCols' ? getCenterIndices(COLS, numParam) : [];
+
+          for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+              const cell = grid[r][c];
+              if (!cell || cell.isBomb) continue; // ボム保護
+
+              let hit = false;
+              if (type === 'clearRows' && targetRows.includes(r)) hit = true;
+              else if (type === 'clearCols' && targetCols.includes(c)) hit = true;
+              else if (type === 'clearColor') {
+                const targetColor = normalizeColor(params[0]) || member.color;
+                if (cell.color === targetColor) hit = true;
+              } else if (type === 'clearCenter') {
+                if (r >= 1 && r <= 3 && c >= 1 && c <= 3) hit = true;
+              }
+
+              if (hit) {
+                targets.push({ r, c });
+                colorCounts[cell.color] = (colorCounts[cell.color] || 0) + 1;
+              }
+            }
+          }
+
+          if (targets.length === 0) {
+            render(false);
+            isAnimating = false;
+            return;
+          }
+
+          const gemElements = boardEl.children;
+          targets.forEach(({ r, c }) => {
+            gemElements[r * ROWS + c].classList.add('vanishing');
+          });
+
+          stageScore += calcChainScore(targets.length);
+          recordClearedGems(colorCounts, targets.length);
+
+          setTimeout(() => {
+            targets.forEach(({ r, c }) => {
+              grid[r][c] = null;
+            });
+            applyGravity();
+            consumeBoostTurn();
+            render(true, () => {
+              checkStageOutcome();
+            });
+          }, 180);
+        }
+      });
+    }
+
+    function drawOneCard() {
+      const totalWeight = masterCards.reduce((sum, c) => sum + c.rate, 0);
+      let rand = Math.random() * totalWeight;
+      for (const card of masterCards) {
+        if (rand < card.rate) return card;
+        rand -= card.rate;
+      }
+      return masterCards[0];
+    }
+
+    function executeGacha(times, cost) {
+      if (gachaPt < cost) {
+        alert('ガチャPtが足りません。ステージをクリアしてポイントを貯めてください。');
+        return;
+      }
+      gachaPt -= cost;
+      gachaPtEl.textContent = gachaPt.toLocaleString();
+
+      const resultsEl = document.getElementById('gacha-results');
+      resultsEl.innerHTML = '';
+
+      for (let i = 0; i < times; i++) {
+        const card = drawOneCard();
+        const isNew = !ownedIds.has(card.id);
+        ownedIds.add(card.id);
+
+        const el = document.createElement('div');
+        el.className = `gacha-card ${card.rarity}`;
+        el.innerHTML = `
+          <div style="font-size:11px; font-weight:bold; margin-bottom:4px; color:#e67e22;">
+            ${card.rarity} ${isNew ? '<span style="color:#e74c3c;">NEW</span>' : ''}
+          </div>
+          <div class="gacha-card-img">${createAvatarHTML(card)}</div>
+          <div style="font-size:11px; font-weight:bold;">${card.name}</div>
+        `;
+        resultsEl.appendChild(el);
+      }
+    }
+
+    document.getElementById('open-gacha-btn').addEventListener('click', () => {
+      document.getElementById('gacha-results').innerHTML = '';
+      gachaModalEl.classList.add('open');
+    });
+    document.getElementById('close-gacha-btn').addEventListener('click', () => {
+      gachaModalEl.classList.remove('open');
+    });
+    document.getElementById('pull-1-btn').addEventListener('click', () => executeGacha(1, 1000));
+    document.getElementById('pull-5-btn').addEventListener('click', () => executeGacha(5, 4500));
+    document.getElementById('retry-stage-btn').addEventListener('click', () => {
+      if (!isAnimating) startStage();
+    });
+
+    function createCell(isBomb = false, dropOffset = 0) {
+      return {
+        color: pickGemColor(),
+        isBomb: isBomb,
+        dropOffset: dropOffset
+      };
+    }
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function initBoard() {
+      grid = [];
+      for (let r = 0; r < ROWS; r++) {
+        const row = [];
+        for (let c = 0; c < COLS; c++) {
+          row.push(createCell(false, ROWS));
+        }
+        grid.push(row);
+      }
+      render(true);
+    }
+
+    function render(withDropAnimation = false, onDropComplete = null) {
+      boardEl.innerHTML = '';
+      const droppingGems = [];
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = grid[r][c];
+          const gem = document.createElement('div');
+          gem.className = 'gem';
+
+          if (!cell) {
+            gem.style.visibility = 'hidden';
+            boardEl.appendChild(gem);
+            continue;
+          }
+
+          if (cell.isBomb) {
+            gem.classList.add('bomb');
+            gem.textContent = 'BOMB';
+            gem.addEventListener('mousedown', (e) => {
+              e.stopPropagation();
+              if (!isAnimating && !isStageEnded) detonateBomb(r, c);
+            });
+          } else {
+            gem.style.backgroundColor = cell.color;
+            if (selected.some(s => s.r === r && s.c === c)) {
+              gem.classList.add('selected');
+            }
+            gem.addEventListener('mousedown', () => startChain(r, c));
+            gem.addEventListener('mouseenter', () => extendChain(r, c));
+          }
+
+          if (withDropAnimation && cell.dropOffset > 0) {
+            gem.style.transition = 'none';
+            gem.style.transform = `translateY(${-cell.dropOffset * CELL_PITCH}px)`;
+            droppingGems.push(gem);
+            cell.dropOffset = 0;
+          }
+
+          boardEl.appendChild(gem);
+        }
+      }
+
+      if (droppingGems.length > 0) {
+        isAnimating = true;
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            droppingGems.forEach(gem => {
+              gem.style.transition = '';
+              gem.style.transform = 'translateY(0)';
+            });
+            setTimeout(() => {
+              isAnimating = false;
+              if (onDropComplete) onDropComplete();
+            }, 300);
+          });
+        });
+      } else if (onDropComplete) {
+        onDropComplete();
+      }
+    }
+
+    function startChain(r, c) {
+      if (isAnimating || isStageEnded || movesLeft <= 0 || !grid[r][c] || grid[r][c].isBomb) return;
+      isDragging = true;
+      selected = [{ r, c, color: grid[r][c].color }];
+      render(false);
+    }
+
+    function extendChain(r, c) {
+      if (!isDragging || isAnimating || isStageEnded || selected.length === 0) return;
+      if (!grid[r][c] || grid[r][c].isBomb) return;
+
+      const last = selected[selected.length - 1];
+      if (selected.length >= 2) {
+        const prev = selected[selected.length - 2];
+        if (prev.r === r && prev.c === c) {
+          selected.pop();
+          render(false);
+          return;
+        }
+      }
+
+      if (selected.some(s => s.r === r && s.c === c)) return;
+
+      const isAdjacent = Math.abs(last.r - r) <= 1 && Math.abs(last.c - c) <= 1;
+      const isSameColor = grid[r][c].color === last.color;
+
+      if (isAdjacent && isSameColor) {
+        selected.push({ r, c, color: grid[r][c].color });
+        render(false);
+      }
+    }
+
+    window.addEventListener('mouseup', () => {
+      if (!isDragging) return;
+      isDragging = false;
+
+      if (selected.length >= 3 && !isStageEnded) {
+        isAnimating = true;
+        movesLeft = Math.max(0, movesLeft - 1); // 1手消費
+
+        const makeBomb = selected.length >= BOMB_THRESHOLD;
+        const lastPos = selected[selected.length - 1];
+        const chainColor = selected[0].color;
+        const clearedCount = selected.length;
+
+        stageScore += calcChainScore(clearedCount);
+        chargeSkills({ [chainColor]: clearedCount });
+        recordClearedGems({ [chainColor]: clearedCount }, clearedCount);
+
+        const gemElements = boardEl.children;
+        selected.forEach(s => {
+          if (makeBomb && s.r === lastPos.r && s.c === lastPos.c) return;
+          gemElements[s.r * ROWS + s.c].classList.add('vanishing');
+        });
+
+        selected = [];
+
+        setTimeout(() => {
+          for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+              if (gemElements[r * ROWS + c].classList.contains('vanishing')) {
+                grid[r][c] = null;
+              }
+            }
+          }
+          if (makeBomb) {
+            grid[lastPos.r][lastPos.c] = createCell(true, 0);
+          }
+          applyGravity();
+          consumeBoostTurn();
+          render(true, () => {
+            checkStageOutcome();
+          });
+        }, 180);
+      } else {
+        selected = [];
+        render(false);
+      }
+    });
+
+    // ボム起爆（タップしたボム自身のみ消費し、周囲の別ボムは巻き込んで消さない）
+    function detonateBomb(startR, startC) {
+      if (isStageEnded || movesLeft <= 0) return;
+      isAnimating = true;
+      movesLeft = Math.max(0, movesLeft - 1); // 1手消費
+
+      const targets = [{ r: startR, c: startC }]; // 起爆したボム自身
+      let destroyedCount = 0;
+      const colorCounts = {};
+
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = startR + dr;
+          const nc = startC + dc;
+          if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+
+          const cell = grid[nr][nc];
+          // 周囲にある別のボムは消さない（通常玉のみ消去）
+          if (cell !== null && !cell.isBomb) {
+            targets.push({ r: nr, c: nc });
+            colorCounts[cell.color] = (colorCounts[cell.color] || 0) + 1;
+            destroyedCount++;
+          }
+        }
+      }
+
+      const gemElements = boardEl.children;
+      targets.forEach(({ r, c }) => {
+        gemElements[r * ROWS + c].classList.add('vanishing');
+      });
+
+      stageScore += calcChainScore(destroyedCount);
+      chargeSkills(colorCounts);
+      recordClearedGems(colorCounts, destroyedCount);
+
+      setTimeout(() => {
+        targets.forEach(({ r, c }) => {
+          grid[r][c] = null;
+        });
+        applyGravity();
+        consumeBoostTurn();
+        render(true, () => {
+          checkStageOutcome();
+        });
+      }, 180);
+    }
+
+    function applyGravity() {
+      for (let c = 0; c < COLS; c++) {
+        const remaining = [];
+        for (let r = 0; r < ROWS; r++) {
+          if (grid[r][c] !== null) {
+            remaining.push({ cell: grid[r][c], oldR: r });
+          }
+        }
+        const missingCount = ROWS - remaining.length;
+
+        for (let i = 0; i < missingCount; i++) {
+          grid[i][c] = createCell(false, missingCount);
+        }
+
+        for (let i = 0; i < remaining.length; i++) {
+          const newR = missingCount + i;
+          const item = remaining[i];
+          item.cell.dropOffset = newR - item.oldR;
+          grid[newR][c] = item.cell;
+        }
+      }
+    }
+
+    let tempPickedIds = [];
+
+    document.getElementById('open-deck-btn').addEventListener('click', () => {
+      tempPickedIds = deck.map(m => m.id);
+      renderRosterModal();
+      deckModalEl.classList.add('open');
+    });
+
+    document.getElementById('close-deck-btn').addEventListener('click', () => {
+      if (tempPickedIds.length !== DECK_SIZE) {
+        alert(`メンバーを${DECK_SIZE}人選択してください。`);
+        return;
+      }
+      deck = tempPickedIds.map(id => {
+        const base = masterCards.find(m => m.id === id);
+        const existing = deck.find(d => d.id === id);
+        return { ...base, gauge: existing ? existing.gauge : 0 };
+      });
+      deckModalEl.classList.remove('open');
+      renderDeck();
+    });
+
+    function renderRosterModal() {
+      rosterListEl.innerHTML = '';
+      const ownedCards = masterCards.filter(c => ownedIds.has(c.id));
+
+      ownedCards.forEach(m => {
+        const isPicked = tempPickedIds.includes(m.id);
+        const item = document.createElement('div');
+        item.className = 'roster-item' + (isPicked ? ' picked' : '');
+
+        item.innerHTML = `
+          <div class="mini-avatar">${createAvatarHTML(m)}</div>
+          <div style="flex:1;">
+            <strong>[${m.rarity}] ${m.name}</strong>
+            <span style="font-size:11px; color:${isPicked ? '#3498db' : '#aaa'}; font-weight:bold; margin-left:4px;">
+              ${isPicked ? '[編成中]' : ''}
+            </span>
+            <div style="font-size:11px; color:#555; margin-top:2px;">${m.desc}</div>
+          </div>
+        `;
+
+        item.addEventListener('click', () => {
+          if (isPicked) {
+            tempPickedIds = tempPickedIds.filter(id => id !== m.id);
+          } else if (tempPickedIds.length < DECK_SIZE) {
+            tempPickedIds.push(m.id);
+          }
+          renderRosterModal();
+        });
+
+        rosterListEl.appendChild(item);
+      });
+    }
+
+    loadDefaultExcel();
+  </script>
+</body>
+</html>
