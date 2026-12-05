@@ -2,9 +2,15 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <title>ケヤキセ風パズル（手数ミッション・ボム保護版）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ケヤキセ風パズル（PC・スマホ両対応版）</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
+    :root {
+      --gem-size: 56px;
+      --gem-gap: 6px;
+    }
+
     body {
       font-family: sans-serif;
       display: flex;
@@ -12,34 +18,39 @@
       align-items: center;
       background-color: #f4f6f8;
       user-select: none;
+      -webkit-user-select: none;
       margin: 0;
-      padding: 14px;
+      padding: 12px 8px;
+      box-sizing: border-box;
     }
+
     #header {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       margin-bottom: 8px;
       flex-wrap: wrap;
       justify-content: center;
+      max-width: 100%;
     }
     #pt-board {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: bold;
       background: #fff;
-      padding: 5px 12px;
+      padding: 5px 10px;
       border-radius: 20px;
       border: 1px solid #ddd;
     }
     button, .file-btn {
-      padding: 6px 12px;
-      font-size: 13px;
+      padding: 6px 10px;
+      font-size: 12px;
       font-weight: bold;
       border: 1px solid #ccc;
       border-radius: 6px;
       background: #fff;
       cursor: pointer;
       display: inline-block;
+      line-height: 1.2;
     }
     button:hover, .file-btn:hover {
       background: #eee;
@@ -63,13 +74,14 @@
       background: #fff;
       border: 1px solid #ddd;
       border-radius: 10px;
-      padding: 8px 14px;
-      margin-bottom: 8px;
+      padding: 7px 12px;
+      margin-bottom: 6px;
       box-sizing: border-box;
       box-shadow: 0 2px 6px rgba(0,0,0,0.05);
     }
     .stat-box {
       text-align: center;
+      flex-shrink: 0;
     }
     .stat-label {
       font-size: 10px;
@@ -77,7 +89,7 @@
       font-weight: bold;
     }
     .stat-val {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: bold;
       color: #222;
     }
@@ -86,23 +98,27 @@
     }
     #mission-box {
       flex: 1;
-      margin: 0 12px;
-      padding: 4px 10px;
+      min-width: 0;
+      margin: 0 8px;
+      padding: 4px 8px;
       background: #f8f9fa;
       border-radius: 6px;
       border-left: 4px solid #3498db;
       text-align: left;
     }
     #mission-title {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: bold;
       color: #3498db;
     }
     #mission-progress {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: bold;
       color: #222;
       margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     #boost-status {
@@ -118,18 +134,19 @@
     /* デッキ表示エリア（5人枠） */
     #deck-area {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 10px;
       width: 640px;
       max-width: 98vw;
       justify-content: center;
+      box-sizing: border-box;
     }
     .member-slot {
       flex: 1;
       min-width: 0;
       background: #fff;
-      border-radius: 10px;
-      padding: 6px;
+      border-radius: 8px;
+      padding: 5px 4px;
       box-shadow: 0 2px 6px rgba(0,0,0,0.08);
       text-align: center;
       border: 2px solid #ddd;
@@ -138,10 +155,11 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      box-sizing: border-box;
     }
     .member-slot.ready {
       border-color: #ff9f43;
-      box-shadow: 0 0 14px rgba(255, 159, 67, 0.8);
+      box-shadow: 0 0 12px rgba(255, 159, 67, 0.8);
       cursor: pointer;
       animation: pulse 1.2s infinite;
     }
@@ -151,17 +169,17 @@
     }
 
     .card-avatar {
-      width: 54px;
-      height: 54px;
-      border-radius: 8px;
+      width: 50px;
+      height: 50px;
+      border-radius: 7px;
       overflow: hidden;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
       border: 2px solid #ccc;
       display: flex;
       align-items: center;
       justify-content: center;
       background: #eef1f5;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: bold;
       color: #fff;
       position: relative;
@@ -174,12 +192,12 @@
     }
     .rarity-badge {
       position: absolute;
-      top: 3px;
-      left: 3px;
-      font-size: 9px;
+      top: 2px;
+      left: 2px;
+      font-size: 8px;
       font-weight: bold;
-      padding: 1px 4px;
-      border-radius: 4px;
+      padding: 1px 3px;
+      border-radius: 3px;
       color: #fff;
       background: #7f8c8d;
     }
@@ -188,7 +206,7 @@
     .rarity-R { background: #3498db; }
 
     .member-name {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: bold;
       margin-bottom: 2px;
       width: 100%;
@@ -197,21 +215,22 @@
       text-overflow: ellipsis;
     }
     .skill-desc {
-      font-size: 9.5px;
+      font-size: 9px;
       color: #555;
-      height: 26px;
+      height: 24px;
       display: flex;
       align-items: center;
       justify-content: center;
-      line-height: 1.15;
-      margin-bottom: 4px;
+      line-height: 1.1;
+      margin-bottom: 3px;
+      overflow: hidden;
       word-break: break-all;
     }
     .gauge-bg {
       width: 100%;
-      height: 7px;
+      height: 6px;
       background: #e0e0e0;
-      border-radius: 4px;
+      border-radius: 3px;
       overflow: hidden;
     }
     .gauge-fill {
@@ -220,7 +239,7 @@
       transition: width 0.25s;
     }
     .gauge-text {
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: bold;
       margin-top: 2px;
       color: #444;
@@ -232,18 +251,19 @@
     }
     #board {
       display: grid;
-      grid-template-columns: repeat(6, 56px);
-      grid-template-rows: repeat(6, 56px);
-      gap: 6px;
+      grid-template-columns: repeat(6, var(--gem-size));
+      grid-template-rows: repeat(6, var(--gem-size));
+      gap: var(--gem-gap);
       background: #ffffff;
-      padding: 12px;
+      padding: 10px;
       border-radius: 12px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.1);
       overflow: hidden;
+      touch-action: none; /* スマホでのなぞり操作中のスクロール防止 */
     }
     .gem {
-      width: 56px;
-      height: 56px;
+      width: var(--gem-size);
+      height: var(--gem-size);
       border-radius: 50%;
       cursor: pointer;
       display: flex;
@@ -254,10 +274,11 @@
       box-sizing: border-box;
       box-shadow: inset 0 -3px 6px rgba(0,0,0,0.12);
       transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.2s;
+      touch-action: none;
     }
     .gem.selected {
       transform: scale(0.85);
-      box-shadow: 0 0 0 4px #333;
+      box-shadow: 0 0 0 3px #333;
       transition: transform 0.1s;
     }
     .gem.vanishing {
@@ -267,9 +288,42 @@
     .gem.bomb {
       background: radial-gradient(circle at 30% 30%, #ff7675, #d63031) !important;
       color: #fff;
-      font-size: 12px;
+      font-size: 11px;
       border: 3px solid #ffeaa7;
       box-shadow: 0 2px 6px rgba(214, 48, 49, 0.5);
+    }
+
+    /* スマホ向け画面サイズ調整 */
+    @media (max-width: 640px) {
+      :root {
+        --gem-size: 48px;
+        --gem-gap: 5px;
+      }
+      .card-avatar {
+        width: 40px;
+        height: 40px;
+      }
+      .member-name {
+        font-size: 9px;
+      }
+      .skill-desc {
+        font-size: 8px;
+        height: 22px;
+      }
+      #deck-area {
+        gap: 4px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      :root {
+        --gem-size: 42px;
+        --gem-gap: 4px;
+      }
+      .card-avatar {
+        width: 34px;
+        height: 34px;
+      }
     }
 
     /* カットイン演出 */
@@ -297,8 +351,8 @@
       100% { opacity: 0; transform: scale(1.05); }
     }
     #cutin-img-box {
-      width: 140px;
-      height: 140px;
+      width: 120px;
+      height: 120px;
       border-radius: 16px;
       border: 4px solid #fff;
       overflow: hidden;
@@ -306,7 +360,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 28px;
+      font-size: 24px;
       font-weight: bold;
     }
     #cutin-img-box img {
@@ -315,18 +369,18 @@
       object-fit: cover;
     }
     #cutin-name {
-      font-size: 20px;
+      font-size: 18px;
       font-weight: bold;
       margin-bottom: 4px;
     }
     #cutin-skill {
-      font-size: 13px;
+      font-size: 12px;
       background: rgba(255,255,255,0.2);
       padding: 4px 12px;
       border-radius: 20px;
     }
 
-    /* リザルトオーバーレイ（クリア / 失敗） */
+    /* リザルトオーバーレイ */
     #result-overlay {
       position: absolute;
       inset: 0;
@@ -338,32 +392,32 @@
       justify-content: center;
       color: #fff;
       z-index: 60;
-      padding: 20px;
+      padding: 16px;
       text-align: center;
     }
     #result-overlay.open {
       display: flex;
     }
     #result-title {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: bold;
       margin-bottom: 10px;
     }
     #result-detail {
-      font-size: 13px;
+      font-size: 12px;
       line-height: 1.7;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       background: rgba(255,255,255,0.1);
-      padding: 10px 16px;
+      padding: 10px 14px;
       border-radius: 8px;
-      width: 85%;
+      width: 88%;
     }
     #result-btn {
       background: #ff9f43;
       color: #fff;
       border: none;
-      padding: 10px 24px;
-      font-size: 15px;
+      padding: 10px 22px;
+      font-size: 14px;
       border-radius: 8px;
       cursor: pointer;
     }
@@ -377,21 +431,24 @@
       align-items: center;
       justify-content: center;
       z-index: 100;
+      padding: 12px;
     }
     .modal.open {
       display: flex;
     }
     .modal-content {
       background: #fff;
-      padding: 20px;
+      padding: 18px;
       border-radius: 12px;
       width: 410px;
+      max-width: 95vw;
       max-height: 85vh;
       overflow-y: auto;
       text-align: center;
+      box-sizing: border-box;
     }
     .modal-title {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: bold;
       margin-bottom: 8px;
     }
@@ -400,15 +457,15 @@
     #gacha-results {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       justify-content: center;
-      margin: 16px 0;
+      margin: 14px 0;
     }
     .gacha-card {
-      width: 100px;
+      width: 92px;
       border: 2px solid #ddd;
       border-radius: 10px;
-      padding: 8px;
+      padding: 6px;
       background: #fafafa;
       animation: popIn 0.35s ease-out;
     }
@@ -426,14 +483,14 @@
       100% { transform: scale(1); opacity: 1; }
     }
     .gacha-card-img {
-      width: 72px;
-      height: 72px;
-      margin: 0 auto 6px;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 4px;
       border-radius: 8px;
       overflow: hidden;
       font-weight: bold;
       color: #fff;
-      font-size: 14px;
+      font-size: 13px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -480,7 +537,7 @@
 <body>
 
   <div id="header">
-    <div id="pt-board">ガチャPt: <span id="gacha-pt">1000</span></div>
+    <div id="pt-board">ガチャPt: <span id="gacha-pt">1,000</span></div>
     <button id="open-gacha-btn" class="gacha-btn">ガチャ (1a)</button>
     <button id="open-deck-btn">編成 (5人)</button>
     <button id="retry-stage-btn">やり直し</button>
@@ -494,11 +551,11 @@
   <div id="status-bar">
     <div class="stat-box">
       <div class="stat-label">残り手数</div>
-      <div class="stat-val" id="moves-val">15</div>
+      <div class="stat-val" id="moves-val">14</div>
     </div>
     <div id="mission-box">
       <div id="mission-title">STAGE 1 ミッション</div>
-      <div id="mission-progress">スコア 3,000 到達 (0 / 3,000)</div>
+      <div id="mission-progress">スコア 3,500 到達 (0 / 3,500)</div>
     </div>
     <div class="stat-box">
       <div class="stat-label">SCORE</div>
@@ -525,7 +582,7 @@
 
     <!-- クリア / 失敗リザルト画面 -->
     <div id="result-overlay">
-      <div id="result-title">STAGE CLEAR!</div>
+      <div id="result-title">STAGE CLEAR</div>
       <div id="result-detail"></div>
       <button id="result-btn">次のステージへ</button>
     </div>
@@ -535,10 +592,10 @@
   <div id="gacha-modal" class="modal">
     <div class="modal-content">
       <div class="modal-title">第1弾ガチャ [1a]</div>
-      <div style="font-size:12px; color:#555;">ステージクリア時のスコアがガチャPtになります（1000Pt = 1回）</div>
-      <div style="margin-top:12px; display:flex; gap:10px; justify-content:center;">
-        <button id="pull-1-btn" class="gacha-btn">1回引く (1000Pt)</button>
-        <button id="pull-5-btn" class="gacha-btn">5連ガチャ (4500Pt)</button>
+      <div style="font-size:12px; color:#555;">ステージクリア時のスコアがガチャPtになります（1,000Pt = 1回）</div>
+      <div style="margin-top:12px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button id="pull-1-btn" class="gacha-btn">1回引く (1,000Pt)</button>
+        <button id="pull-5-btn" class="gacha-btn">5連ガチャ (4,500Pt)</button>
       </div>
       <div id="gacha-results"></div>
       <div style="margin-top: 12px;">
@@ -563,7 +620,14 @@
     const DECK_SIZE = 5;
     const ROWS = 6;
     const COLS = 6;
-    const CELL_PITCH = 62;
+
+    // 現在のCSS変数から1マスの落下距離（玉サイズ + ギャップ）を取得
+    function getCellPitch() {
+      const styles = getComputedStyle(document.documentElement);
+      const size = parseFloat(styles.getPropertyValue('--gem-size')) || 56;
+      const gap = parseFloat(styles.getPropertyValue('--gem-gap')) || 6;
+      return size + gap;
+    }
 
     const COLOR_MAP = {
       red: '#e74c3c',
@@ -590,9 +654,8 @@
 
     const BOMB_THRESHOLD = 6;
     const BOOST_WEIGHT = 3;
-    const MOVE_BONUS_PER_TURN = 1500; // 早くクリアしたときの残り1手あたりボーナス
+    const MOVE_BONUS_PER_TURN = 1500;
 
-    // ステージ・ミッション定義
     const STAGES = [
       { stage: 1, moves: 14, type: 'score', target: 3500, label: 'スコア 3,500 到達' },
       { stage: 2, moves: 16, type: 'color', color: COLOR_MAP.pink, target: 18, label: 'サクラピンク玉を 18個 消去' },
@@ -643,6 +706,7 @@
     let grid = [];
     let selected = [];
     let isDragging = false;
+    let isTouchDragging = false;
     let isAnimating = false;
     let gachaPt = 1000;
 
@@ -667,7 +731,6 @@
       return STAGES[currentStageIdx % STAGES.length];
     }
 
-    // 多く消すほど1個あたりのスコア単価が高くなる計算式
     function calcChainScore(count) {
       if (count <= 0) return 0;
       const unitScore = 100 + Math.max(0, count - 3) * 25;
@@ -699,7 +762,6 @@
       updateStatusUI();
     }
 
-    // クリア・失敗判定（アニメーション完了後にチェック）
     function checkStageOutcome() {
       if (isStageEnded) return;
       const st = getCurrentStage();
@@ -760,6 +822,7 @@
       totalClearedGems = 0;
       isStageEnded = false;
       isDragging = false;
+      isTouchDragging = false;
       selected = [];
       boostColor = null;
       boostTurns = 0;
@@ -958,7 +1021,6 @@
       return Array.from({ length: clamped }, (_, i) => start + i);
     }
 
-    // スキル発動（ボムは一切消さず・上書きせず保護する）
     function activateSkill(deckIndex) {
       const member = deck[deckIndex];
       if (member.gauge < member.maxGauge || isStageEnded) return;
@@ -986,7 +1048,6 @@
           const candidates = [];
           for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
-              // ボムは色変化対象から除外
               if (grid[r][c] && !grid[r][c].isBomb && grid[r][c].color !== targetColor) {
                 candidates.push({ r, c });
               }
@@ -1004,7 +1065,6 @@
           const candidates = [];
           for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
-              // すでにボムがあるマスには生成しない
               if (grid[r][c] && !grid[r][c].isBomb) {
                 candidates.push({ r, c });
               }
@@ -1018,7 +1078,6 @@
           isAnimating = false;
 
         } else {
-          // 消去系スキル：grid[r][c].isBomb が true のマスは絶対に消さない
           const targets = [];
           const colorCounts = {};
           const numParam = Number(params[0]) || 1;
@@ -1028,7 +1087,7 @@
           for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
               const cell = grid[r][c];
-              if (!cell || cell.isBomb) continue; // ボム保護
+              if (!cell || cell.isBomb) continue;
 
               let hit = false;
               if (type === 'clearRows' && targetRows.includes(r)) hit = true;
@@ -1055,7 +1114,7 @@
 
           const gemElements = boardEl.children;
           targets.forEach(({ r, c }) => {
-            gemElements[r * ROWS + c].classList.add('vanishing');
+            gemElements[r * COLS + c].classList.add('vanishing');
           });
 
           stageScore += calcChainScore(targets.length);
@@ -1104,11 +1163,11 @@
         const el = document.createElement('div');
         el.className = `gacha-card ${card.rarity}`;
         el.innerHTML = `
-          <div style="font-size:11px; font-weight:bold; margin-bottom:4px; color:#e67e22;">
+          <div style="font-size:10px; font-weight:bold; margin-bottom:4px; color:#e67e22;">
             ${card.rarity} ${isNew ? '<span style="color:#e74c3c;">NEW</span>' : ''}
           </div>
           <div class="gacha-card-img">${createAvatarHTML(card)}</div>
-          <div style="font-size:11px; font-weight:bold;">${card.name}</div>
+          <div style="font-size:10px; font-weight:bold;">${card.name}</div>
         `;
         resultsEl.appendChild(el);
       }
@@ -1157,12 +1216,15 @@
     function render(withDropAnimation = false, onDropComplete = null) {
       boardEl.innerHTML = '';
       const droppingGems = [];
+      const pitch = getCellPitch();
 
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           const cell = grid[r][c];
           const gem = document.createElement('div');
           gem.className = 'gem';
+          gem.dataset.r = r;
+          gem.dataset.c = c;
 
           if (!cell) {
             gem.style.visibility = 'hidden';
@@ -1177,6 +1239,11 @@
               e.stopPropagation();
               if (!isAnimating && !isStageEnded) detonateBomb(r, c);
             });
+            gem.addEventListener('touchstart', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!isAnimating && !isStageEnded) detonateBomb(r, c);
+            }, { passive: false });
           } else {
             gem.style.backgroundColor = cell.color;
             if (selected.some(s => s.r === r && s.c === c)) {
@@ -1188,7 +1255,7 @@
 
           if (withDropAnimation && cell.dropOffset > 0) {
             gem.style.transition = 'none';
-            gem.style.transform = `translateY(${-cell.dropOffset * CELL_PITCH}px)`;
+            gem.style.transform = `translateY(${-cell.dropOffset * pitch}px)`;
             droppingGems.push(gem);
             cell.dropOffset = 0;
           }
@@ -1224,10 +1291,12 @@
     }
 
     function extendChain(r, c) {
-      if (!isDragging || isAnimating || isStageEnded || selected.length === 0) return;
-      if (!grid[r][c] || grid[r][c].isBomb) return;
+      if ((!isDragging && !isTouchDragging) || isAnimating || isStageEnded || selected.length === 0) return;
+      if (!grid[r] || !grid[r][c] || grid[r][c].isBomb) return;
 
       const last = selected[selected.length - 1];
+      if (last.r === r && last.c === c) return;
+
       if (selected.length >= 2) {
         const prev = selected[selected.length - 2];
         if (prev.r === r && prev.c === c) {
@@ -1248,13 +1317,10 @@
       }
     }
 
-    window.addEventListener('mouseup', () => {
-      if (!isDragging) return;
-      isDragging = false;
-
+    function commitChain() {
       if (selected.length >= 3 && !isStageEnded) {
         isAnimating = true;
-        movesLeft = Math.max(0, movesLeft - 1); // 1手消費
+        movesLeft = Math.max(0, movesLeft - 1);
 
         const makeBomb = selected.length >= BOMB_THRESHOLD;
         const lastPos = selected[selected.length - 1];
@@ -1268,7 +1334,7 @@
         const gemElements = boardEl.children;
         selected.forEach(s => {
           if (makeBomb && s.r === lastPos.r && s.c === lastPos.c) return;
-          gemElements[s.r * ROWS + s.c].classList.add('vanishing');
+          gemElements[s.r * COLS + s.c].classList.add('vanishing');
         });
 
         selected = [];
@@ -1276,7 +1342,7 @@
         setTimeout(() => {
           for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
-              if (gemElements[r * ROWS + c].classList.contains('vanishing')) {
+              if (gemElements[r * COLS + c].classList.contains('vanishing')) {
                 grid[r][c] = null;
               }
             }
@@ -1294,15 +1360,61 @@
         selected = [];
         render(false);
       }
+    }
+
+    // マウス終了
+    window.addEventListener('mouseup', () => {
+      if (!isDragging) return;
+      isDragging = false;
+      commitChain();
     });
 
-    // ボム起爆（タップしたボム自身のみ消費し、周囲の別ボムは巻き込んで消さない）
+    // スマホ・タブレット向けタッチ操作
+    boardEl.addEventListener('touchstart', (e) => {
+      if (isAnimating || isStageEnded || movesLeft <= 0) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      const target = document.elementFromPoint(touch.clientX, touch.clientY);
+      const gemEl = target ? target.closest('.gem') : null;
+      if (!gemEl) return;
+
+      const r = Number(gemEl.dataset.r);
+      const c = Number(gemEl.dataset.c);
+      if (!grid[r] || !grid[r][c] || grid[r][c].isBomb) return;
+
+      e.preventDefault();
+      isTouchDragging = true;
+      selected = [{ r, c, color: grid[r][c].color }];
+      render(false);
+    }, { passive: false });
+
+    boardEl.addEventListener('touchmove', (e) => {
+      if (!isTouchDragging || isAnimating || isStageEnded) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      e.preventDefault();
+
+      const target = document.elementFromPoint(touch.clientX, touch.clientY);
+      const gemEl = target ? target.closest('.gem') : null;
+      if (!gemEl) return;
+
+      const r = Number(gemEl.dataset.r);
+      const c = Number(gemEl.dataset.c);
+      extendChain(r, c);
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => {
+      if (!isTouchDragging) return;
+      isTouchDragging = false;
+      commitChain();
+    });
+
     function detonateBomb(startR, startC) {
       if (isStageEnded || movesLeft <= 0) return;
       isAnimating = true;
-      movesLeft = Math.max(0, movesLeft - 1); // 1手消費
+      movesLeft = Math.max(0, movesLeft - 1);
 
-      const targets = [{ r: startR, c: startC }]; // 起爆したボム自身
+      const targets = [{ r: startR, c: startC }];
       let destroyedCount = 0;
       const colorCounts = {};
 
@@ -1314,7 +1426,6 @@
           if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
 
           const cell = grid[nr][nc];
-          // 周囲にある別のボムは消さない（通常玉のみ消去）
           if (cell !== null && !cell.isBomb) {
             targets.push({ r: nr, c: nc });
             colorCounts[cell.color] = (colorCounts[cell.color] || 0) + 1;
@@ -1325,7 +1436,7 @@
 
       const gemElements = boardEl.children;
       targets.forEach(({ r, c }) => {
-        gemElements[r * ROWS + c].classList.add('vanishing');
+        gemElements[r * COLS + c].classList.add('vanishing');
       });
 
       stageScore += calcChainScore(destroyedCount);
