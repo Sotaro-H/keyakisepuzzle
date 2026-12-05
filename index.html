@@ -912,25 +912,7 @@
       resetInitialInventory();
     }
 
-    document.getElementById('excel-input').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const wb = XLSX.read(ev.target.result, { type: 'array' });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet);
-        const parsed = parseExcelRows(rows);
-        if (parsed.length < DECK_SIZE) {
-          alert(`pack「${TARGET_PACK}」のカードが${DECK_SIZE}枚未満です。`);
-          return;
-        }
-        masterCards = parsed;
-        resetInitialInventory();
-      };
-      reader.readAsArrayBuffer(file);
-    });
-
+  
     function resetInitialInventory() {
       const rCards = masterCards.filter(c => c.rarity === 'R');
       const initial5 = [...rCards];
