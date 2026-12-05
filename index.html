@@ -967,7 +967,8 @@
       });
       if (name === 'stage') renderStageSelect();
       if (name === 'gacha') renderGachaScreen();
-      if (name === 'deck') renderDeckAndGrowthScreen();
+      if (name === 'deck') renderDeckAndGrowthScreen(true);
+
       if (name === 'puzzle') renderDeck();
     }
 
@@ -1915,9 +1916,11 @@
 
     let tempDeckIds = [];
 
-    function renderDeckAndGrowthScreen() {
+     function renderDeckAndGrowthScreen(resetTemp = false) {
       updateHeaderUI();
-      tempDeckIds = [...saveData.deckIds];
+      if (resetTemp) {
+        tempDeckIds = [...saveData.deckIds];
+      }
       const listEl = document.getElementById('deck-roster-list');
       listEl.innerHTML = '';
 
@@ -1957,7 +1960,7 @@
             alert(`デッキ編成は${DECK_SIZE}人までです。`);
             return;
           }
-          renderDeckAndGrowthScreen();
+          renderDeckAndGrowthScreen(false);
         });
 
         row.querySelectorAll('.use-item-btn').forEach(btn => {
@@ -1970,13 +1973,14 @@
             saveData.pt -= cost;
             prog.skillPt += cost;
             persistSave();
-            renderDeckAndGrowthScreen();
+            renderDeckAndGrowthScreen(false);
           });
         });
 
         listEl.appendChild(row);
       });
     }
+
 
     document.getElementById('save-deck-btn').addEventListener('click', () => {
       if (tempDeckIds.length !== DECK_SIZE) {
