@@ -412,6 +412,26 @@
       gap: 8px;
     }
 
+    /* 交換カウンター */
+    .exchange-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: #eef7ff;
+      border: 1px solid #b8daff;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+    #exchange-count-label {
+      font-size: 12px;
+      font-weight: bold;
+      min-width: 145px;
+      text-align: center;
+    }
+
     /* ステージ選択グリッド */
     #stage-grid {
       display: grid;
@@ -600,31 +620,23 @@
       <div style="background:#f8f9fa; border-radius:8px; padding:10px; margin-bottom:10px; font-size:12px; line-height:1.6;">
         <div><strong>所持Pt:</strong> <span id="gacha-pt-val">0</span> pt ／ <strong>所持ガチャ石:</strong> <span id="gacha-stone-val">0</span> 個</div>
         <div><strong>料金:</strong> 1回 = 石150個 ／ 11連 = 石1,500個（<strong>SR以上1枚確定</strong>）</div>
-        <div><strong>ポイント交換:</strong> 500pt → ガチャ石150個（1回分）</div>
+        <div><strong>ポイント交換:</strong> 500pt → ガチャ石150個（1〜10回まとめて交換可能）</div>
         <div><strong>ダブり仕様:</strong> 入手回数に応じたスキルptに自動変換され、同キャラのスキルpt口座に自動加算されます。</div>
       </div>
 
-      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; align-items:center; margin-bottom:10px;">
-        <label style="font-size:12px; font-weight:bold;">
-          交換回数:
-          <select id="exchange-count-select" style="padding:5px 8px; border-radius:6px; border:1px solid #ccc; font-size:12px; margin-left:4px;">
-            <option value="1">1回 (500pt → 石150)</option>
-            <option value="2">2回 (1,000pt → 石300)</option>
-            <option value="3">3回 (1,500pt → 石450)</option>
-            <option value="4">4回 (2,000pt → 石600)</option>
-            <option value="5">5回 (2,500pt → 石750)</option>
-            <option value="6">6回 (3,000pt → 石900)</option>
-            <option value="7">7回 (3,500pt → 石1,050)</option>
-            <option value="8">8回 (4,000pt → 石1,200)</option>
-            <option value="9">9回 (4,500pt → 石1,350)</option>
-            <option value="10">10回 (5,000pt → 石1,500)</option>
-          </select>
-        </label>
-        <button id="exchange-stone-btn" class="primary">まとめて交換</button>
-        <button id="pull-gacha-1-btn" class="accent">1回引く (石150)</button>
-        <button id="pull-gacha-11-btn" class="accent">11連引く (石1,500 / SR以上確定)</button>
+      <!-- 回数ボタン式交換UI（スマホ・PC両対応） -->
+      <div class="exchange-box">
+        <button id="ex-minus-btn" type="button">－</button>
+        <span id="exchange-count-label">1回 (500pt → 石150)</span>
+        <button id="ex-plus-btn" type="button">＋</button>
+        <button id="ex-max-btn" type="button">最大</button>
+        <button id="exchange-stone-btn" type="button" class="primary">交換する</button>
       </div>
 
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:10px;">
+        <button id="pull-gacha-1-btn" type="button" class="accent">1回引く (石150)</button>
+        <button id="pull-gacha-11-btn" type="button" class="accent">11連引く (石1,500 / SR以上確定)</button>
+      </div>
 
       <div id="gacha-results"></div>
     </div>
@@ -678,7 +690,6 @@
       [COLOR_MAP.yellow]: '黄色'
     };
 
-    // Lv1〜Lv10 総必要スキルpt（SSR:10000 / SR:7000 / R:4000）
     const SKILL_EXP_TABLE = {
       SSR: [0, 0, 450, 1000, 1650, 2450, 3450, 4650, 6100, 7900, 10000],
       SR:  [0, 0, 300, 650,  1100, 1650, 2350, 3200, 4250, 5500, 7000],
@@ -739,7 +750,6 @@
       return hex;
     }
 
-    // initGauge = Lv1初期ゲージ、minGauge = Lv10最終ゲージ
     let masterCards = [
       { pack: '1a', id: '1101', name: '［愛MUSTBE］谷口愛季', short: 'MB谷口', rarity: 'SSR', rate: 1, color: COLOR_MAP.pink,   imageUrl: './images/1a_ssr_taniguchi.jpg', initGauge: 16, minGauge: 12, skillType: 'clearCols',       skillParam: '2' },
       { pack: '1a', id: '1102', name: '［愛MUSTBE］山川宇衣', short: 'MB山川', rarity: 'SSR', rate: 1, color: COLOR_MAP.blue,   imageUrl: './images/1a_ssr_yamakawa.jpg',  initGauge: 14, minGauge: 10, skillType: 'convert',           skillParam: 'blue,8' },
@@ -764,15 +774,34 @@
       clearedStageIds: [],
       claimedSetBonuses: [],
       selectedStageId: 1,
-      deckIds: ['1111', '1112', '1113', '1114', '1115'],
-      cards: {
-        '1111': { pullCount: 1, skillPt: 0 },
-        '1112': { pullCount: 1, skillPt: 0 },
-        '1113': { pullCount: 1, skillPt: 0 },
-        '1114': { pullCount: 1, skillPt: 0 },
-        '1115': { pullCount: 1, skillPt: 0 }
-      }
+      deckIds: [],
+      cards: {}
     };
+
+    function pickRandomCards(pool, count) {
+      const copy = [...pool];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, count);
+    }
+
+    function ensureInitialRandomRDeck() {
+      const ownedIds = Object.keys(saveData.cards).filter(id => (saveData.cards[id]?.pullCount || 0) > 0);
+      if (ownedIds.length > 0) return;
+
+      const rPool = masterCards.filter(c => c.rarity === 'R');
+      const selectedRandom = pickRandomCards(rPool, DECK_SIZE);
+      if (selectedRandom.length < DECK_SIZE) {
+        const others = masterCards.filter(c => !selectedRandom.some(s => s.id === c.id));
+        selectedRandom.push(...pickRandomCards(others, DECK_SIZE - selectedRandom.length));
+      }
+      selectedRandom.forEach(c => {
+        saveData.cards[c.id] = { pullCount: 1, skillPt: 0 };
+      });
+      saveData.deckIds = selectedRandom.map(c => c.id);
+    }
 
     function persistSave() {
       try {
@@ -791,8 +820,8 @@
           ...parsed,
           clearedStageIds: Array.isArray(parsed.clearedStageIds) ? parsed.clearedStageIds : [],
           claimedSetBonuses: Array.isArray(parsed.claimedSetBonuses) ? parsed.claimedSetBonuses : [],
-          deckIds: Array.isArray(parsed.deckIds) && parsed.deckIds.length === DECK_SIZE ? parsed.deckIds : saveData.deckIds,
-          cards: parsed.cards && typeof parsed.cards === 'object' ? parsed.cards : saveData.cards
+          deckIds: Array.isArray(parsed.deckIds) ? parsed.deckIds : [],
+          cards: parsed.cards && typeof parsed.cards === 'object' ? parsed.cards : {}
         };
       } catch (e) {}
     }
@@ -814,13 +843,10 @@
       return lv;
     }
 
-    // 交互レベルアップの段階計算：
-    // Lv.2, 4, 6, 8, 10 -> 性能上昇段階（1〜5）
-    // Lv.3, 5, 7, 9     -> ゲージ短縮段階（1〜4）
     function getAlternatingGrowthState(card) {
       const lv = getSkillLevel(card);
-      const perfStep = lv >= 2 ? Math.ceil(lv / 2) : 0; // Lv2->1, Lv3->1, Lv4->2 ... Lv10->5
-      const shortStep = lv >= 3 ? Math.floor((lv - 1) / 2) : 0; // Lv2->0, Lv3->1, Lv4->1, Lv5->2, Lv6->2, Lv7->3, Lv8->3, Lv9->4, Lv10->4
+      const perfStep = lv >= 2 ? Math.ceil(lv / 2) : 0;
+      const shortStep = lv >= 3 ? Math.floor((lv - 1) / 2) : 0;
 
       const initG = Math.max(5, Number(card.initGauge) || 15);
       const rawMinG = (card.minGauge !== undefined && card.minGauge !== null && card.minGauge !== '')
@@ -843,7 +869,7 @@
 
     function getLeveledSkillInfo(card) {
       const state = getAlternatingGrowthState(card);
-      const { lv, perfStep, nextType } = state;
+      const { perfStep, nextType } = state;
       const params = String(card.skillParam || '').split(',').map(s => s.trim());
       const nextLabel = nextType === 'MAX' ? 'MAX' : `次:${nextType}`;
 
@@ -948,15 +974,6 @@
         const parsed = parseExcelRows(rows);
         if (parsed.length > 0) {
           masterCards = parsed;
-          const ownedIds = Object.keys(saveData.cards).filter(id => (saveData.cards[id]?.pullCount || 0) > 0);
-          if (ownedIds.length === 0) {
-            const starter = masterCards.filter(c => c.rarity === 'R').slice(0, DECK_SIZE);
-            const fallbackStarter = starter.length === DECK_SIZE ? starter : masterCards.slice(0, DECK_SIZE);
-            fallbackStarter.forEach(c => {
-              saveData.cards[c.id] = { pullCount: 1, skillPt: 0 };
-            });
-            saveData.deckIds = fallbackStarter.map(c => c.id);
-          }
         }
       } catch (e) {}
     }
@@ -984,7 +1001,6 @@
       if (name === 'stage') renderStageSelect();
       if (name === 'gacha') renderGachaScreen();
       if (name === 'deck') renderDeckAndGrowthScreen(true);
-
       if (name === 'puzzle') renderDeck();
     }
 
@@ -1836,8 +1852,50 @@
       });
     }
 
+    // ポイント交換回数（1〜10回）の制御
+    let exchangeCount = 1;
+
+    function updateExchangeUI() {
+      const labelEl = document.getElementById('exchange-count-label');
+      if (!labelEl) return;
+      const ptCost = EXCHANGE_PT_COST * exchangeCount;
+      const stones = STONE_PER_PULL * exchangeCount;
+      labelEl.textContent = `${exchangeCount}回 (${ptCost.toLocaleString()}pt → 石${stones.toLocaleString()})`;
+    }
+
+    document.getElementById('ex-minus-btn').addEventListener('click', () => {
+      exchangeCount = Math.max(1, exchangeCount - 1);
+      updateExchangeUI();
+    });
+
+    document.getElementById('ex-plus-btn').addEventListener('click', () => {
+      exchangeCount = Math.min(10, exchangeCount + 1);
+      updateExchangeUI();
+    });
+
+    document.getElementById('ex-max-btn').addEventListener('click', () => {
+      const affordable = Math.floor(saveData.pt / EXCHANGE_PT_COST);
+      exchangeCount = Math.min(10, Math.max(1, affordable));
+      updateExchangeUI();
+    });
+
+    document.getElementById('exchange-stone-btn').addEventListener('click', () => {
+      const totalPtCost = EXCHANGE_PT_COST * exchangeCount;
+      const gainedStones = STONE_PER_PULL * exchangeCount;
+
+      if (saveData.pt < totalPtCost) {
+        alert(`ポイントが足りません（${exchangeCount}回交換には ${totalPtCost.toLocaleString()}pt 必要です）。`);
+        return;
+      }
+      saveData.pt -= totalPtCost;
+      saveData.stones += gainedStones;
+      persistSave();
+      alert(`${exchangeCount}回分（${totalPtCost.toLocaleString()}pt）をガチャ石 ${gainedStones.toLocaleString()}個 に交換しました。`);
+    });
+
     function renderGachaScreen() {
       updateHeaderUI();
+      updateExchangeUI();
       const selectEl = document.getElementById('gacha-pack-select');
       const packs = [...new Set(masterCards.map(c => c.pack))];
       const currentVal = selectEl.value || packs[0] || '1a';
@@ -1912,22 +1970,6 @@
       buildActiveDeck();
     }
 
-    document.getElementById('exchange-stone-btn').addEventListener('click', () => {
-      const count = Math.min(10, Math.max(1, Number(document.getElementById('exchange-count-select').value) || 1));
-      const totalPtCost = EXCHANGE_PT_COST * count;
-      const gainedStones = STONE_PER_PULL * count;
-
-      if (saveData.pt < totalPtCost) {
-        alert(`ポイントが足りません（${count}回交換には ${totalPtCost.toLocaleString()}pt 必要です）。`);
-        return;
-      }
-      saveData.pt -= totalPtCost;
-      saveData.stones += gainedStones;
-      persistSave();
-      alert(`${count}回分（${totalPtCost.toLocaleString()}pt）をガチャ石 ${gainedStones.toLocaleString()}個 に交換しました。`);
-    });
-
-
     document.getElementById('pull-gacha-1-btn').addEventListener('click', () => {
       runGachaPull(1, STONE_PER_PULL, false);
     });
@@ -1937,7 +1979,7 @@
 
     let tempDeckIds = [];
 
-     function renderDeckAndGrowthScreen(resetTemp = false) {
+    function renderDeckAndGrowthScreen(resetTemp = false) {
       updateHeaderUI();
       if (resetTemp) {
         tempDeckIds = [...saveData.deckIds];
@@ -2002,7 +2044,6 @@
       });
     }
 
-
     document.getElementById('save-deck-btn').addEventListener('click', () => {
       if (tempDeckIds.length !== DECK_SIZE) {
         alert(`メンバーを${DECK_SIZE}人選択してください。`);
@@ -2028,43 +2069,7 @@
     async function initApp() {
       loadSave();
       await loadExcelIfAvailable();
-          function pickRandomCards(pool, count) {
-      const copy = [...pool];
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy.slice(0, count);
-    }
-
-    async function loadExcelIfAvailable() {
-      try {
-        const res = await fetch(`./cards.xlsx?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const buf = await res.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet);
-        const parsed = parseExcelRows(rows);
-        if (parsed.length > 0) {
-          masterCards = parsed;
-          const ownedIds = Object.keys(saveData.cards).filter(id => (saveData.cards[id]?.pullCount || 0) > 0);
-          if (ownedIds.length === 0) {
-            const rPool = masterCards.filter(c => c.rarity === 'R');
-            const selectedRandom = pickRandomCards(rPool, DECK_SIZE);
-            if (selectedRandom.length < DECK_SIZE) {
-              const others = masterCards.filter(c => !selectedRandom.some(s => s.id === c.id));
-              selectedRandom.push(...pickRandomCards(others, DECK_SIZE - selectedRandom.length));
-            }
-            selectedRandom.forEach(c => {
-              saveData.cards[c.id] = { pullCount: 1, skillPt: 0 };
-            });
-            saveData.deckIds = selectedRandom.map(c => c.id);
-          }
-        }
-      } catch (e) {}
-    }
-
+      ensureInitialRandomRDeck();
       persistSave();
       startStage();
     }
