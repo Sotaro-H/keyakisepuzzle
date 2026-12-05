@@ -604,11 +604,27 @@
         <div><strong>ダブり仕様:</strong> 入手回数に応じたスキルptに自動変換され、同キャラのスキルpt口座に自動加算されます。</div>
       </div>
 
-      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:10px;">
-        <button id="exchange-stone-btn" class="primary">500pt → ガチャ石150個 交換</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; align-items:center; margin-bottom:10px;">
+        <label style="font-size:12px; font-weight:bold;">
+          交換回数:
+          <select id="exchange-count-select" style="padding:5px 8px; border-radius:6px; border:1px solid #ccc; font-size:12px; margin-left:4px;">
+            <option value="1">1回 (500pt → 石150)</option>
+            <option value="2">2回 (1,000pt → 石300)</option>
+            <option value="3">3回 (1,500pt → 石450)</option>
+            <option value="4">4回 (2,000pt → 石600)</option>
+            <option value="5">5回 (2,500pt → 石750)</option>
+            <option value="6">6回 (3,000pt → 石900)</option>
+            <option value="7">7回 (3,500pt → 石1,050)</option>
+            <option value="8">8回 (4,000pt → 石1,200)</option>
+            <option value="9">9回 (4,500pt → 石1,350)</option>
+            <option value="10">10回 (5,000pt → 石1,500)</option>
+          </select>
+        </label>
+        <button id="exchange-stone-btn" class="primary">まとめて交換</button>
         <button id="pull-gacha-1-btn" class="accent">1回引く (石150)</button>
         <button id="pull-gacha-11-btn" class="accent">11連引く (石1,500 / SR以上確定)</button>
       </div>
+
 
       <div id="gacha-results"></div>
     </div>
@@ -1897,15 +1913,20 @@
     }
 
     document.getElementById('exchange-stone-btn').addEventListener('click', () => {
-      if (saveData.pt < EXCHANGE_PT_COST) {
-        alert(`ポイントが足りません（必要: ${EXCHANGE_PT_COST}pt）。`);
+      const count = Math.min(10, Math.max(1, Number(document.getElementById('exchange-count-select').value) || 1));
+      const totalPtCost = EXCHANGE_PT_COST * count;
+      const gainedStones = STONE_PER_PULL * count;
+
+      if (saveData.pt < totalPtCost) {
+        alert(`ポイントが足りません（${count}回交換には ${totalPtCost.toLocaleString()}pt 必要です）。`);
         return;
       }
-      saveData.pt -= EXCHANGE_PT_COST;
-      saveData.stones += STONE_PER_PULL;
+      saveData.pt -= totalPtCost;
+      saveData.stones += gainedStones;
       persistSave();
-      alert(`${EXCHANGE_PT_COST}pt をガチャ石 ${STONE_PER_PULL}個 に交換しました。`);
+      alert(`${count}回分（${totalPtCost.toLocaleString()}pt）をガチャ石 ${gainedStones.toLocaleString()}個 に交換しました。`);
     });
+
 
     document.getElementById('pull-gacha-1-btn').addEventListener('click', () => {
       runGachaPull(1, STONE_PER_PULL, false);
@@ -2007,6 +2028,43 @@
     async function initApp() {
       loadSave();
       await loadExcelIfAvailable();
+          function pickRandomCards(pool, count) {
+      const copy = [...pool];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, count);
+    }
+
+    async function loadExcelIfAvailable() {
+      try {
+        const res = await fetch(`./cards.xlsx?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const buf = await res.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+        const parsed = parseExcelRows(rows);
+        if (parsed.length > 0) {
+          masterCards = parsed;
+          const ownedIds = Object.keys(saveData.cards).filter(id => (saveData.cards[id]?.pullCount || 0) > 0);
+          if (ownedIds.length === 0) {
+            const rPool = masterCards.filter(c => c.rarity === 'R');
+            const selectedRandom = pickRandomCards(rPool, DECK_SIZE);
+            if (selectedRandom.length < DECK_SIZE) {
+              const others = masterCards.filter(c => !selectedRandom.some(s => s.id === c.id));
+              selectedRandom.push(...pickRandomCards(others, DECK_SIZE - selectedRandom.length));
+            }
+            selectedRandom.forEach(c => {
+              saveData.cards[c.id] = { pullCount: 1, skillPt: 0 };
+            });
+            saveData.deckIds = selectedRandom.map(c => c.id);
+          }
+        }
+      } catch (e) {}
+    }
+
       persistSave();
       startStage();
     }
