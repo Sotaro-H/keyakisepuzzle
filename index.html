@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ケヤキセ風パズル（完全版）</title>
+  <title>ケヤキセ風パズル（完全版・ガチャ演出強化）</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -442,7 +442,7 @@
       cursor: not-allowed;
     }
 
-    /* ガチャ結果 */
+    /* ガチャ結果＆レアリティ演出 */
     #gacha-results {
       display: flex;
       flex-wrap: wrap;
@@ -451,24 +451,62 @@
       margin-top: 12px;
     }
     .gacha-card {
-      width: 96px;
-      border: 2px solid #ddd;
+      width: 98px;
+      border: 2px solid #95a5a6;
       border-radius: 10px;
       padding: 6px;
       background: #fafafa;
       text-align: center;
+      animation: cardPop 0.32s ease-out both;
     }
-    .gacha-card.SSR {
-      border-color: #f39c12;
-      background: #fffdf5;
+    @keyframes cardPop {
+      0% { transform: scale(0.65) translateY(8px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .gacha-card.R {
+      border-color: #5dade2;
+      background: #f4faff;
     }
     .gacha-card.SR {
-      border-color: #8e44ad;
-      background: #fbf5ff;
+      border-color: #9b59b6;
+      border-width: 2.5px;
+      background: linear-gradient(180deg, #fbf4ff 0%, #f3e5f5 100%);
+      box-shadow: 0 0 10px rgba(155, 89, 182, 0.35);
+    }
+    .gacha-card.SSR {
+      border: 3px solid #f39c12;
+      background: linear-gradient(180deg, #fffdf2 0%, #fff0c2 55%, #ffe082 100%);
+      box-shadow: 0 0 16px rgba(243, 156, 18, 0.85), 0 0 6px rgba(231, 76, 60, 0.5);
+      animation: cardPop 0.35s ease-out both, ssrGlow 1.4s ease-in-out infinite;
+    }
+    @keyframes ssrGlow {
+      0%, 100% { box-shadow: 0 0 14px rgba(243, 156, 18, 0.8), 0 0 4px rgba(231, 76, 60, 0.4); }
+      50% { box-shadow: 0 0 22px rgba(241, 196, 15, 1), 0 0 10px rgba(231, 76, 60, 0.75); }
+    }
+    .rarity-banner {
+      font-size: 10px;
+      font-weight: bold;
+      border-radius: 6px;
+      padding: 2px 4px;
+      margin-bottom: 4px;
+      letter-spacing: 0.4px;
+    }
+    .rarity-banner.R {
+      background: #e1f0fa;
+      color: #2471a3;
+    }
+    .rarity-banner.SR {
+      background: linear-gradient(90deg, #8e44ad, #b565d8);
+      color: #fff;
+    }
+    .rarity-banner.SSR {
+      background: linear-gradient(90deg, #e74c3c, #f39c12, #f1c40f);
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.45);
     }
     .gacha-card-img {
-      width: 64px;
-      height: 64px;
+      width: 66px;
+      height: 66px;
       margin: 0 auto 4px;
       border-radius: 8px;
       overflow: hidden;
@@ -477,6 +515,69 @@
       color: #fff;
     }
     .gacha-card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* SSR初ゲット特別演出オーバーレイ */
+    #ssr-first-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: radial-gradient(circle at center, rgba(255, 215, 90, 0.35) 0%, rgba(15, 12, 24, 0.92) 70%);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 20px;
+      text-align: center;
+      color: #fff;
+      cursor: pointer;
+    }
+    #ssr-first-overlay.active {
+      display: flex;
+      animation: ssrOverlayIn 0.35s ease-out;
+    }
+    @keyframes ssrOverlayIn {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    .ssr-spotlight-box {
+      background: linear-gradient(145deg, #2b1d0e 0%, #4a2c0a 50%, #2b1d0e 100%);
+      border: 3px solid #ffd54f;
+      border-radius: 18px;
+      padding: 20px 24px;
+      max-width: 340px;
+      width: 92%;
+      box-shadow: 0 0 32px rgba(255, 213, 79, 0.9), 0 0 14px rgba(231, 76, 60, 0.7);
+      animation: ssrBoxPop 0.45s cubic-bezier(0.2, 1.25, 0.4, 1);
+    }
+    @keyframes ssrBoxPop {
+      0% { transform: scale(0.6); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .ssr-special-tag {
+      display: inline-block;
+      background: linear-gradient(90deg, #ff5252, #ffab40, #ffd740);
+      color: #1a1205;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 3px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      letter-spacing: 0.8px;
+    }
+    #ssr-special-img {
+      width: 124px;
+      height: 124px;
+      margin: 0 auto 12px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 3px solid #ffe082;
+      box-shadow: 0 0 18px rgba(255, 224, 130, 0.8);
+    }
+    #ssr-special-img img {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -521,6 +622,17 @@
   </style>
 </head>
 <body>
+
+  <!-- SSR初ゲット特別演出オーバーレイ -->
+  <div id="ssr-first-overlay">
+    <div class="ssr-spotlight-box">
+      <div class="ssr-special-tag">★ SSR 初ゲット ★</div>
+      <div id="ssr-special-img"></div>
+      <div id="ssr-special-name" style="font-size:17px; font-weight:bold; margin-bottom:6px;"></div>
+      <div id="ssr-special-skill" style="font-size:12px; color:#ffe082; margin-bottom:10px;"></div>
+      <div style="font-size:10px; color:#ddd;">タップで結果一覧へ</div>
+    </div>
+  </div>
 
   <!-- 共通ヘッダー -->
   <div id="top-nav">
@@ -1910,6 +2022,44 @@
       return list[0];
     }
 
+    // SSR初ゲット特別演出
+    const ssrFirstOverlayEl = document.getElementById('ssr-first-overlay');
+    let ssrFirstTimer = null;
+
+    function closeSsrFirstOverlay() {
+      if (ssrFirstTimer) {
+        clearTimeout(ssrFirstTimer);
+        ssrFirstTimer = null;
+      }
+      ssrFirstOverlayEl.classList.remove('active');
+    }
+
+    ssrFirstOverlayEl.addEventListener('click', closeSsrFirstOverlay);
+
+    function playSsrFirstGetCutin(card) {
+      const info = getLeveledSkillInfo(card);
+      document.getElementById('ssr-special-img').innerHTML = createAvatarHTML(card);
+      const nameEl = document.getElementById('ssr-special-name');
+      nameEl.textContent = card.name;
+      nameEl.style.color = getGaugeColor(card.color);
+      document.getElementById('ssr-special-skill').textContent = `スキル: ${info.desc}`;
+
+      ssrFirstOverlayEl.classList.remove('active');
+      void ssrFirstOverlayEl.offsetWidth;
+      ssrFirstOverlayEl.classList.add('active');
+
+      if (ssrFirstTimer) clearTimeout(ssrFirstTimer);
+      ssrFirstTimer = setTimeout(() => {
+        closeSsrFirstOverlay();
+      }, 2400);
+    }
+
+    function getRarityBadgeText(rarity) {
+      if (rarity === 'SSR') return '★ SSR ★';
+      if (rarity === 'SR') return '◆ SR';
+      return '● R';
+    }
+
     function runGachaPull(count, stoneCost, guaranteeSrPlus = false) {
       if (saveData.stones < stoneCost) {
         alert(`ガチャ石が足りません（必要: ${stoneCost.toLocaleString()}個）。ポイント交換をご利用ください。`);
@@ -1926,12 +2076,18 @@
       const resultsEl = document.getElementById('gacha-results');
       resultsEl.innerHTML = '';
 
+      let firstSsrCard = null;
+
       for (let i = 0; i < count; i++) {
         const mustSrPlus = guaranteeSrPlus && i === count - 1;
         const card = drawFromPool(pool, mustSrPlus);
         const prog = getCardProgress(card.id);
         const isFirst = prog.pullCount === 0;
         prog.pullCount += 1;
+
+        if (isFirst && card.rarity === 'SSR' && !firstSsrCard) {
+          firstSsrCard = card;
+        }
 
         let gainedSkillPt = 0;
         if (!isFirst) {
@@ -1941,9 +2097,11 @@
 
         const el = document.createElement('div');
         el.className = `gacha-card ${card.rarity}`;
+        el.style.animationDelay = `${Math.min(i * 0.04, 0.35)}s`;
         el.innerHTML = `
-          <div style="font-size:10px; font-weight:bold; color:#e67e22;">
-            ${isFirst ? '<span style="color:#e74c3c;">NEW</span>' : `+${gainedSkillPt}pt`}
+          <div class="rarity-banner ${card.rarity}">${getRarityBadgeText(card.rarity)}</div>
+          <div style="font-size:10px; font-weight:bold; margin-bottom:3px; color:${isFirst ? '#e74c3c' : '#e67e22'};">
+            ${isFirst ? 'NEW!' : `+${gainedSkillPt}pt`}
           </div>
           <div class="gacha-card-img">${createAvatarHTML(card)}</div>
           <div style="font-size:10px; font-weight:bold; color:${getGaugeColor(card.color)};">${card.name}</div>
@@ -1954,6 +2112,12 @@
 
       persistSave();
       buildActiveDeck();
+
+      if (firstSsrCard) {
+        setTimeout(() => {
+          playSsrFirstGetCutin(firstSsrCard);
+        }, 220);
+      }
     }
 
     document.getElementById('pull-gacha-1-btn').addEventListener('click', () => {
