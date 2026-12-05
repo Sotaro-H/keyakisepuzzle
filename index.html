@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ケヤキセ風パズル（9x9・育成・ガチャ完全版）</title>
+  <title>ケヤキセ風パズル（完全版）</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -214,20 +214,6 @@
       object-fit: cover;
       display: block;
     }
-    .rarity-badge {
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      font-size: 8px;
-      font-weight: bold;
-      padding: 1px 3px;
-      border-radius: 3px;
-      color: #fff;
-      background: #7f8c8d;
-    }
-    .rarity-SSR { background: linear-gradient(45deg, #f39c12, #e74c3c); }
-    .rarity-SR { background: #8e44ad; }
-    .rarity-R { background: #3498db; }
 
     .member-name {
       font-size: 9.5px;
@@ -540,10 +526,10 @@
   <div id="top-nav">
     <div class="pill-info">Pt: <span id="nav-pt">0</span></div>
     <div class="pill-info">ガチャ石: <span id="nav-stones">0</span></div>
-    <button id="tab-puzzle-btn" class="active-tab">パズル</button>
-    <button id="tab-stage-btn">ステージ選択</button>
-    <button id="tab-gacha-btn" class="accent">ガチャ画面</button>
-    <button id="tab-deck-btn">編成・スキル育成</button>
+    <button id="tab-puzzle-btn" type="button" class="active-tab">パズル</button>
+    <button id="tab-stage-btn" type="button">ステージ選択</button>
+    <button id="tab-gacha-btn" type="button" class="accent">ガチャ画面</button>
+    <button id="tab-deck-btn" type="button">編成・スキル育成</button>
   </div>
 
   <!-- 1. パズル画面 -->
@@ -579,15 +565,15 @@
         <div id="result-title">STAGE CLEAR</div>
         <div id="result-detail"></div>
         <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-          <button id="result-next-btn" class="accent">次のステージへ</button>
-          <button id="result-retry-btn">やり直す</button>
+          <button id="result-next-btn" type="button" class="accent">次のステージへ</button>
+          <button id="result-retry-btn" type="button">やり直す</button>
         </div>
       </div>
     </div>
 
     <div style="margin-top:8px; display:flex; gap:8px;">
-      <button id="retry-stage-btn">ステージやり直し</button>
-      <button id="reset-save-btn">セーブ初期化</button>
+      <button id="retry-stage-btn" type="button">ステージやり直し</button>
+      <button id="reset-save-btn" type="button">セーブ初期化</button>
     </div>
   </div>
 
@@ -612,7 +598,7 @@
       <div class="panel-heading">
         <span>専用ガチャ画面</span>
         <div>
-          <label style="font-size:12px; font-weight:bold; margin-right:6px;">ガチャ選択:</label>
+          <label for="gacha-pack-select" style="font-size:12px; font-weight:bold; margin-right:6px;">ガチャ選択:</label>
           <select id="gacha-pack-select" style="padding:4px 8px; border-radius:6px; border:1px solid #ccc; font-size:12px;"></select>
         </div>
       </div>
@@ -624,7 +610,6 @@
         <div><strong>ダブり仕様:</strong> 入手回数に応じたスキルptに自動変換され、同キャラのスキルpt口座に自動加算されます。</div>
       </div>
 
-      <!-- 回数ボタン式交換UI（スマホ・PC両対応） -->
       <div class="exchange-box">
         <button id="ex-minus-btn" type="button">－</button>
         <span id="exchange-count-label">1回 (500pt → 石150)</span>
@@ -647,7 +632,7 @@
     <div class="panel-box">
       <div class="panel-heading">
         <span>デッキ編成（5人選択）＆ スキル育成（MAX Lv.10）</span>
-        <button id="save-deck-btn" class="primary">この5人で編成確定</button>
+        <button id="save-deck-btn" type="button" class="primary">この5人で編成確定</button>
       </div>
       <div style="font-size:11px; color:#555; margin-bottom:10px; line-height:1.5;">
         ・Lv.2/4/6/8/10で<strong>性能上昇</strong>、Lv.3/5/7/9で<strong>ゲージ短縮</strong>が交互に進みます。<br>
@@ -658,7 +643,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'keyakise_puzzle_save_v2';
+    const STORAGE_KEY = 'keyakise_puzzle_save_v3';
     const DECK_SIZE = 5;
     const ROWS = 9;
     const COLS = 9;
@@ -690,6 +675,7 @@
       [COLOR_MAP.yellow]: '黄色'
     };
 
+    // Lv1〜Lv10 総必要スキルpt（SSR:10000 / SR:7000 / R:4000）
     const SKILL_EXP_TABLE = {
       SSR: [0, 0, 450, 1000, 1650, 2450, 3450, 4650, 6100, 7900, 10000],
       SR:  [0, 0, 300, 650,  1100, 1650, 2350, 3200, 4250, 5500, 7000],
@@ -1103,11 +1089,10 @@
         const slot = document.createElement('div');
         slot.className = 'member-slot' + (isReady ? ' ready' : '');
         slot.innerHTML = `
-          <span class="rarity-badge rarity-${member.rarity}">${member.rarity}</span>
           <div class="card-avatar" style="border-color:${getGaugeColor(member.color)};">
             ${createAvatarHTML(member)}
           </div>
-          <div class="member-name">${member.name}</div>
+          <div class="member-name" style="color:${getGaugeColor(member.color)};">${member.name}</div>
           <div class="skill-lv-tag">Lv.${lv}</div>
           <div class="skill-desc">${info.desc}</div>
           <div class="gauge-bg">
@@ -1890,6 +1875,7 @@
       saveData.pt -= totalPtCost;
       saveData.stones += gainedStones;
       persistSave();
+      updateExchangeUI();
       alert(`${exchangeCount}回分（${totalPtCost.toLocaleString()}pt）をガチャ石 ${gainedStones.toLocaleString()}個 に交換しました。`);
     });
 
@@ -1957,10 +1943,10 @@
         el.className = `gacha-card ${card.rarity}`;
         el.innerHTML = `
           <div style="font-size:10px; font-weight:bold; color:#e67e22;">
-            ${card.rarity} ${isFirst ? '<span style="color:#e74c3c;">NEW</span>' : `+${gainedSkillPt}pt`}
+            ${isFirst ? '<span style="color:#e74c3c;">NEW</span>' : `+${gainedSkillPt}pt`}
           </div>
           <div class="gacha-card-img">${createAvatarHTML(card)}</div>
-          <div style="font-size:10px; font-weight:bold;">${card.name}</div>
+          <div style="font-size:10px; font-weight:bold; color:${getGaugeColor(card.color)};">${card.name}</div>
           <div style="font-size:9px; color:#555;">所持${prog.pullCount}枚目 / Lv.${getSkillLevel(card)}</div>
         `;
         resultsEl.appendChild(el);
@@ -2002,15 +1988,15 @@
         row.innerHTML = `
           <div class="mini-avatar">${createAvatarHTML(card)}</div>
           <div style="flex:1; min-width:170px;">
-            <div><strong>${card.name}</strong> <span style="font-size:11px; color:#d35400; font-weight:bold;">スキルLv.${lv}/10</span></div>
+            <div><strong style="color:${getGaugeColor(card.color)};">${card.name}</strong> <span style="font-size:11px; color:#d35400; font-weight:bold;">スキルLv.${lv}/10</span></div>
             <div style="font-size:11px; color:#555;">${info.desc} ／ ゲージ:${growth.currentGauge} (初期${growth.initG}→最終${growth.finalG})</div>
             <div style="font-size:10px; color:#666;">スキルpt: ${prog.skillPt.toLocaleString()} ${lv < 10 ? `/ 次Lv: ${nextReq.toLocaleString()}pt` : '(MAX)'} (入手${prog.pullCount}回)</div>
           </div>
           <div class="item-btn-group">
-            <button class="pick-btn">${isPicked ? '編成中' : '編成'}</button>
-            <button class="use-item-btn" data-pt="50">小+50</button>
-            <button class="use-item-btn" data-pt="100">中+100</button>
-            <button class="use-item-btn" data-pt="200">大+200</button>
+            <button type="button" class="pick-btn">${isPicked ? '編成中' : '編成'}</button>
+            <button type="button" class="use-item-btn" data-pt="50">小+50</button>
+            <button type="button" class="use-item-btn" data-pt="100">中+100</button>
+            <button type="button" class="use-item-btn" data-pt="200">大+200</button>
           </div>
         `;
 
