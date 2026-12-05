@@ -1262,11 +1262,24 @@
       }
     }
 
+    // 盤面を再生成せず、選択中の枠線（.selected）だけを更新する関数
+    function updateSelectedUI() {
+      const gemElements = boardEl.children;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const el = gemElements[r * COLS + c];
+          if (!el) continue;
+          const isSel = selected.some(s => s.r === r && s.c === c);
+          el.classList.toggle('selected', isSel);
+        }
+      }
+    }
+
     function startChain(r, c) {
       if (isAnimating || isStageEnded || movesLeft <= 0 || !grid[r][c] || grid[r][c].isBomb) return;
       isDragging = true;
       selected = [{ r, c, color: grid[r][c].color }];
-      render(false);
+      updateSelectedUI();
     }
 
     function extendChain(r, c) {
@@ -1280,7 +1293,7 @@
         const prev = selected[selected.length - 2];
         if (prev.r === r && prev.c === c) {
           selected.pop();
-          render(false);
+          updateSelectedUI();
           return;
         }
       }
@@ -1292,7 +1305,7 @@
 
       if (isAdjacent && isSameColor) {
         selected.push({ r, c, color: grid[r][c].color });
-        render(false);
+        updateSelectedUI();
       }
     }
 
@@ -1349,7 +1362,7 @@
     });
 
     // スマホ・タブレット向けタッチ操作
-    boardEl.addEventListener('touchstart', (e) => {
+boardEl.addEventListener('touchstart', (e) => {
       if (isAnimating || isStageEnded || movesLeft <= 0) return;
       const touch = e.touches[0];
       if (!touch) return;
@@ -1364,8 +1377,9 @@
       e.preventDefault();
       isTouchDragging = true;
       selected = [{ r, c, color: grid[r][c].color }];
-      render(false);
+      updateSelectedUI();
     }, { passive: false });
+
 
     boardEl.addEventListener('touchmove', (e) => {
       if (!isTouchDragging || isAnimating || isStageEnded) return;
