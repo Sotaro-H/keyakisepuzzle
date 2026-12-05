@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ケヤキセ風パズル（PC・スマホ両対応版）</title>
+  <title>ケヤキセ風パズル（9x9・育成・ガチャ完全版）</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --gem-size: 56px;
-      --gem-gap: 6px;
+      --gem-size: 38px;
+      --gem-gap: 3px;
     }
 
     body {
@@ -20,28 +20,31 @@
       user-select: none;
       -webkit-user-select: none;
       margin: 0;
-      padding: 12px 8px;
+      padding: 10px 6px 24px;
       box-sizing: border-box;
+      color: #222;
     }
 
-    #header {
+    /* 上部ナビゲーション */
+    #top-nav {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 8px;
       flex-wrap: wrap;
       justify-content: center;
-      max-width: 100%;
+      width: 100%;
+      max-width: 680px;
     }
-    #pt-board {
-      font-size: 13px;
+    .pill-info {
+      font-size: 12px;
       font-weight: bold;
       background: #fff;
       padding: 5px 10px;
       border-radius: 20px;
       border: 1px solid #ddd;
     }
-    button, .file-btn {
+    button {
       padding: 6px 10px;
       font-size: 12px;
       font-weight: bold;
@@ -49,32 +52,60 @@
       border-radius: 6px;
       background: #fff;
       cursor: pointer;
-      display: inline-block;
+      color: #222;
       line-height: 1.2;
     }
-    button:hover, .file-btn:hover {
+    button:hover:not(:disabled) {
       background: #eee;
     }
-    button.gacha-btn {
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button.primary {
+      background: #3498db;
+      color: #fff;
+      border-color: #2980b9;
+    }
+    button.primary:hover:not(:disabled) {
+      background: #2980b9;
+    }
+    button.accent {
       background: #ff9f43;
       color: #fff;
       border-color: #e67e22;
     }
-    button.gacha-btn:hover {
+    button.accent:hover:not(:disabled) {
       background: #f39c12;
     }
+    button.active-tab {
+      background: #2c3e50;
+      color: #fff;
+      border-color: #2c3e50;
+    }
 
-    /* ステージ・手数・ミッションバー */
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 680px;
+      flex-direction: column;
+      align-items: center;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* ステータスバー */
     #status-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      width: 408px;
-      max-width: 96vw;
+      width: 100%;
+      max-width: 440px;
       background: #fff;
       border: 1px solid #ddd;
       border-radius: 10px;
-      padding: 7px 12px;
+      padding: 6px 12px;
       margin-bottom: 6px;
       box-sizing: border-box;
       box-shadow: 0 2px 6px rgba(0,0,0,0.05);
@@ -89,9 +120,8 @@
       font-weight: bold;
     }
     .stat-val {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: bold;
-      color: #222;
     }
     #moves-val.low {
       color: #e74c3c;
@@ -114,30 +144,26 @@
     #mission-progress {
       font-size: 12px;
       font-weight: bold;
-      color: #222;
       margin-top: 2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    #boost-status {
-      font-size: 12px;
+    #sub-banner {
+      font-size: 11px;
       font-weight: bold;
+      min-height: 16px;
       margin-bottom: 6px;
-      min-height: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      text-align: center;
     }
 
-    /* デッキ表示エリア（5人枠） */
+    /* 5人デッキエリア */
     #deck-area {
       display: flex;
-      gap: 6px;
-      margin-bottom: 10px;
-      width: 640px;
-      max-width: 98vw;
+      gap: 5px;
+      margin-bottom: 8px;
+      width: 100%;
       justify-content: center;
       box-sizing: border-box;
     }
@@ -146,12 +172,11 @@
       min-width: 0;
       background: #fff;
       border-radius: 8px;
-      padding: 5px 4px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      padding: 5px 3px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.08);
       text-align: center;
       border: 2px solid #ddd;
       position: relative;
-      transition: transform 0.15s, box-shadow 0.15s;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -159,7 +184,7 @@
     }
     .member-slot.ready {
       border-color: #ff9f43;
-      box-shadow: 0 0 12px rgba(255, 159, 67, 0.8);
+      box-shadow: 0 0 10px rgba(255, 159, 67, 0.85);
       cursor: pointer;
       animation: pulse 1.2s infinite;
     }
@@ -167,19 +192,18 @@
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.03); }
     }
-
     .card-avatar {
-      width: 50px;
-      height: 50px;
-      border-radius: 7px;
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
       overflow: hidden;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
       border: 2px solid #ccc;
       display: flex;
       align-items: center;
       justify-content: center;
       background: #eef1f5;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: bold;
       color: #fff;
       position: relative;
@@ -206,23 +230,28 @@
     .rarity-R { background: #3498db; }
 
     .member-name {
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: bold;
-      margin-bottom: 2px;
       width: 100%;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .skill-lv-tag {
+      font-size: 8.5px;
+      font-weight: bold;
+      color: #d35400;
+      margin-bottom: 1px;
+    }
     .skill-desc {
-      font-size: 9px;
+      font-size: 8.5px;
       color: #555;
-      height: 24px;
+      height: 22px;
       display: flex;
       align-items: center;
       justify-content: center;
       line-height: 1.1;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
       overflow: hidden;
       word-break: break-all;
     }
@@ -239,27 +268,27 @@
       transition: width 0.25s;
     }
     .gauge-text {
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: bold;
       margin-top: 2px;
       color: #444;
     }
 
-    /* パズル盤面 */
+    /* 9x9 パズル盤面 */
     #board-wrapper {
       position: relative;
     }
     #board {
       display: grid;
-      grid-template-columns: repeat(6, var(--gem-size));
-      grid-template-rows: repeat(6, var(--gem-size));
+      grid-template-columns: repeat(9, var(--gem-size));
+      grid-template-rows: repeat(9, var(--gem-size));
       gap: var(--gem-gap);
       background: #ffffff;
-      padding: 10px;
+      padding: 8px;
       border-radius: 12px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.1);
       overflow: hidden;
-      touch-action: none; /* スマホでのなぞり操作中のスクロール防止 */
+      touch-action: none;
     }
     .gem {
       width: var(--gem-size);
@@ -272,14 +301,14 @@
       font-weight: bold;
       color: #222;
       box-sizing: border-box;
-      box-shadow: inset 0 -3px 6px rgba(0,0,0,0.12);
-      transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.2s;
+      box-shadow: inset 0 -2px 4px rgba(0,0,0,0.14);
+      transition: transform 0.25s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.2s;
       touch-action: none;
     }
     .gem.selected {
-      transform: scale(0.85);
-      box-shadow: 0 0 0 3px #333;
-      transition: transform 0.1s;
+      transform: scale(0.84);
+      box-shadow: 0 0 0 2.5px #222;
+      transition: transform 0.08s;
     }
     .gem.vanishing {
       transform: scale(0.1);
@@ -288,112 +317,59 @@
     .gem.bomb {
       background: radial-gradient(circle at 30% 30%, #ff7675, #d63031) !important;
       color: #fff;
-      font-size: 11px;
-      border: 3px solid #ffeaa7;
-      box-shadow: 0 2px 6px rgba(214, 48, 49, 0.5);
+      font-size: 9px;
+      border: 2px solid #ffeaa7;
+      box-shadow: 0 2px 5px rgba(214, 48, 49, 0.5);
     }
 
-    /* スマホ向け画面サイズ調整 */
-    @media (max-width: 640px) {
+    @media (max-width: 440px) {
       :root {
-        --gem-size: 48px;
-        --gem-gap: 5px;
+        --gem-size: 35px;
+        --gem-gap: 2.5px;
       }
       .card-avatar {
-        width: 40px;
-        height: 40px;
-      }
-      .member-name {
-        font-size: 9px;
-      }
-      .skill-desc {
-        font-size: 8px;
-        height: 22px;
-      }
-      #deck-area {
-        gap: 4px;
+        width: 36px;
+        height: 36px;
       }
     }
 
-    @media (max-width: 360px) {
-      :root {
-        --gem-size: 42px;
-        --gem-gap: 4px;
-      }
-      .card-avatar {
-        width: 34px;
-        height: 34px;
-      }
-    }
-
-    /* カットイン演出 */
-    #cutin-overlay {
+    /* カットイン & リザルト */
+    #cutin-overlay, #result-overlay {
       position: absolute;
       inset: 0;
-      background: rgba(0, 0, 0, 0.65);
       border-radius: 12px;
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       color: #fff;
+      padding: 16px;
+      text-align: center;
+    }
+    #cutin-overlay {
+      background: rgba(0, 0, 0, 0.7);
       z-index: 50;
       pointer-events: none;
     }
     #cutin-overlay.active {
       display: flex;
-      animation: cutinAnim 0.85s ease-out forwards;
-    }
-    @keyframes cutinAnim {
-      0% { opacity: 0; transform: scale(0.85); }
-      20% { opacity: 1; transform: scale(1.02); }
-      80% { opacity: 1; transform: scale(1); }
-      100% { opacity: 0; transform: scale(1.05); }
     }
     #cutin-img-box {
-      width: 120px;
-      height: 120px;
-      border-radius: 16px;
-      border: 4px solid #fff;
+      width: 110px;
+      height: 110px;
+      border-radius: 14px;
+      border: 3px solid #fff;
       overflow: hidden;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 24px;
-      font-weight: bold;
+      margin-bottom: 8px;
     }
     #cutin-img-box img {
       width: 100%;
       height: 100%;
       object-fit: cover;
     }
-    #cutin-name {
-      font-size: 18px;
-      font-weight: bold;
-      margin-bottom: 4px;
-    }
-    #cutin-skill {
-      font-size: 12px;
-      background: rgba(255,255,255,0.2);
-      padding: 4px 12px;
-      border-radius: 20px;
-    }
-
-    /* リザルトオーバーレイ */
     #result-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(20, 24, 30, 0.88);
-      border-radius: 12px;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
+      background: rgba(20, 24, 30, 0.92);
       z-index: 60;
-      padding: 16px;
-      text-align: center;
     }
     #result-overlay.open {
       display: flex;
@@ -401,7 +377,7 @@
     #result-title {
       font-size: 22px;
       font-weight: bold;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     #result-detail {
       font-size: 12px;
@@ -410,77 +386,79 @@
       background: rgba(255,255,255,0.1);
       padding: 10px 14px;
       border-radius: 8px;
-      width: 88%;
-    }
-    #result-btn {
-      background: #ff9f43;
-      color: #fff;
-      border: none;
-      padding: 10px 22px;
-      font-size: 14px;
-      border-radius: 8px;
-      cursor: pointer;
+      width: 90%;
+      max-width: 340px;
     }
 
-    /* 共通モーダル */
-    .modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.55);
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 12px;
-    }
-    .modal.open {
-      display: flex;
-    }
-    .modal-content {
+    /* パネル共通 */
+    .panel-box {
+      width: 100%;
       background: #fff;
-      padding: 18px;
+      border: 1px solid #ddd;
       border-radius: 12px;
-      width: 410px;
-      max-width: 95vw;
-      max-height: 85vh;
-      overflow-y: auto;
-      text-align: center;
+      padding: 14px;
       box-sizing: border-box;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 10px;
     }
-    .modal-title {
-      font-size: 16px;
+    .panel-heading {
+      font-size: 15px;
       font-weight: bold;
       margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
-    /* ガチャ結果カード表示 */
+    /* ステージ選択グリッド */
+    #stage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .stage-card {
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      padding: 8px;
+      background: #fafafa;
+      cursor: pointer;
+      text-align: left;
+    }
+    .stage-card.cleared {
+      border-color: #27ae60;
+      background: #f2fbf5;
+    }
+    .stage-card.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* ガチャ結果 */
     #gacha-results {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       justify-content: center;
-      margin: 14px 0;
+      margin-top: 12px;
     }
     .gacha-card {
-      width: 92px;
+      width: 96px;
       border: 2px solid #ddd;
       border-radius: 10px;
       padding: 6px;
       background: #fafafa;
-      animation: popIn 0.35s ease-out;
+      text-align: center;
     }
     .gacha-card.SSR {
       border-color: #f39c12;
       background: #fffdf5;
-      box-shadow: 0 0 12px rgba(243, 156, 18, 0.5);
     }
     .gacha-card.SR {
       border-color: #8e44ad;
       background: #fbf5ff;
-    }
-    @keyframes popIn {
-      0% { transform: scale(0.5); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
     }
     .gacha-card-img {
       width: 64px;
@@ -488,12 +466,9 @@
       margin: 0 auto 4px;
       border-radius: 8px;
       overflow: hidden;
+      font-size: 12px;
       font-weight: bold;
       color: #fff;
-      font-size: 13px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
     .gacha-card-img img {
       width: 100%;
@@ -501,130 +476,175 @@
       object-fit: cover;
     }
 
-    /* 編成リスト */
-    .roster-item {
+    /* 編成・育成カードリスト */
+    .card-row {
       display: flex;
       align-items: center;
-      padding: 8px 10px;
+      gap: 10px;
       border: 1px solid #ddd;
       border-radius: 8px;
+      padding: 8px 10px;
       margin-bottom: 8px;
-      gap: 10px;
-      cursor: pointer;
-      text-align: left;
+      background: #fff;
+      flex-wrap: wrap;
     }
-    .roster-item.picked {
-      background: #eef7ff;
+    .card-row.picked {
       border-color: #3498db;
+      background: #eef7ff;
     }
     .mini-avatar {
-      width: 44px;
-      height: 44px;
+      width: 46px;
+      height: 46px;
       border-radius: 8px;
       overflow: hidden;
       flex-shrink: 0;
+      font-size: 11px;
       font-weight: bold;
       color: #fff;
-      font-size: 12px;
     }
     .mini-avatar img {
       width: 100%;
       height: 100%;
       object-fit: cover;
     }
+    .item-btn-group {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
 
-  <div id="header">
-    <div id="pt-board">ガチャPt: <span id="gacha-pt">1,000</span></div>
-    <button id="open-gacha-btn" class="gacha-btn">ガチャ (1a)</button>
-    <button id="open-deck-btn">編成 (5人)</button>
-    <button id="retry-stage-btn">やり直し</button>
-    
+  <!-- 共通ヘッダー -->
+  <div id="top-nav">
+    <div class="pill-info">Pt: <span id="nav-pt">0</span></div>
+    <div class="pill-info">ガチャ石: <span id="nav-stones">0</span></div>
+    <button id="tab-puzzle-btn" class="active-tab">パズル</button>
+    <button id="tab-stage-btn">ステージ選択</button>
+    <button id="tab-gacha-btn" class="accent">ガチャ画面</button>
+    <button id="tab-deck-btn">編成・スキル育成</button>
   </div>
 
-  <!-- ステージ・手数・ミッション表示 -->
-  <div id="status-bar">
-    <div class="stat-box">
-      <div class="stat-label">残り手数</div>
-      <div class="stat-val" id="moves-val">14</div>
-    </div>
-    <div id="mission-box">
-      <div id="mission-title">STAGE 1 ミッション</div>
-      <div id="mission-progress">スコア 3,500 到達 (0 / 3,500)</div>
-    </div>
-    <div class="stat-box">
-      <div class="stat-label">SCORE</div>
-      <div class="stat-val" id="score">0</div>
-    </div>
-  </div>
-
-  <!-- 特定色出現率アップの残りターン表示 -->
-  <div id="boost-status"></div>
-
-  <!-- 編成中の5人スロット -->
-  <div id="deck-area"></div>
-
-  <!-- パズル盤面 -->
-  <div id="board-wrapper">
-    <div id="board"></div>
-
-    <!-- スキルカットイン -->
-    <div id="cutin-overlay">
-      <div id="cutin-img-box"></div>
-      <div id="cutin-name"></div>
-      <div id="cutin-skill"></div>
-    </div>
-
-    <!-- クリア / 失敗リザルト画面 -->
-    <div id="result-overlay">
-      <div id="result-title">STAGE CLEAR</div>
-      <div id="result-detail"></div>
-      <button id="result-btn">次のステージへ</button>
-    </div>
-  </div>
-
-  <!-- ガチャモーダル -->
-  <div id="gacha-modal" class="modal">
-    <div class="modal-content">
-      <div class="modal-title">第1弾ガチャ [1a]</div>
-      <div style="font-size:12px; color:#555;">ステージクリア時のスコアがガチャPtになります（1,000Pt = 1回）</div>
-      <div style="margin-top:12px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-        <button id="pull-1-btn" class="gacha-btn">1回引く (1,000Pt)</button>
-        <button id="pull-5-btn" class="gacha-btn">5連ガチャ (4,500Pt)</button>
+  <!-- 1. パズル画面 -->
+  <div id="screen-puzzle" class="screen active">
+    <div id="status-bar">
+      <div class="stat-box">
+        <div class="stat-label">残り手数</div>
+        <div class="stat-val" id="moves-val">16</div>
       </div>
+      <div id="mission-box">
+        <div id="mission-title">STAGE 1 (SET 1)</div>
+        <div id="mission-progress">スコア 6,000 到達 (0 / 6,000)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">SCORE</div>
+        <div class="stat-val" id="score">0</div>
+      </div>
+    </div>
+
+    <div id="sub-banner"></div>
+    <div id="deck-area"></div>
+
+    <div id="board-wrapper">
+      <div id="board"></div>
+
+      <div id="cutin-overlay">
+        <div id="cutin-img-box"></div>
+        <div id="cutin-name"></div>
+        <div id="cutin-skill"></div>
+      </div>
+
+      <div id="result-overlay">
+        <div id="result-title">STAGE CLEAR</div>
+        <div id="result-detail"></div>
+        <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+          <button id="result-next-btn" class="accent">次のステージへ</button>
+          <button id="result-retry-btn">やり直す</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:8px; display:flex; gap:8px;">
+      <button id="retry-stage-btn">ステージやり直し</button>
+      <button id="reset-save-btn">セーブ初期化</button>
+    </div>
+  </div>
+
+  <!-- 2. ステージ選択画面 -->
+  <div id="screen-stage" class="screen">
+    <div class="panel-box">
+      <div class="panel-heading">
+        <span>ステージ選択（10ステージワンセット / 9×9盤面）</span>
+        <span style="font-size:11px; color:#555;">初クリア:500pt / 通常:75pt / 10連セット完走:+1,500pt</span>
+      </div>
+      <div style="font-size:11px; color:#555; line-height:1.5;">
+        ・初クリアボーナス3ステージ分で11連（1,500）相当のポイントを獲得できます。<br>
+        ・10ステージをクリアするごとにセットクリアボーナス（1,500pt）がもらえます。
+      </div>
+      <div id="stage-grid"></div>
+    </div>
+  </div>
+
+  <!-- 3. 専用ガチャ画面 -->
+  <div id="screen-gacha" class="screen">
+    <div class="panel-box">
+      <div class="panel-heading">
+        <span>専用ガチャ画面</span>
+        <div>
+          <label style="font-size:12px; font-weight:bold; margin-right:6px;">ガチャ選択:</label>
+          <select id="gacha-pack-select" style="padding:4px 8px; border-radius:6px; border:1px solid #ccc; font-size:12px;"></select>
+        </div>
+      </div>
+
+      <div style="background:#f8f9fa; border-radius:8px; padding:10px; margin-bottom:10px; font-size:12px; line-height:1.6;">
+        <div><strong>所持Pt:</strong> <span id="gacha-pt-val">0</span> pt ／ <strong>所持ガチャ石:</strong> <span id="gacha-stone-val">0</span> 個</div>
+        <div><strong>料金:</strong> 1回 = 石150個 ／ 11連 = 石1,500個（<strong>SR以上1枚確定</strong>）</div>
+        <div><strong>ポイント交換:</strong> 500pt → ガチャ石150個（1回分）</div>
+        <div><strong>ダブり仕様:</strong> 入手回数に応じたスキルptに自動変換され、同キャラのスキルpt口座に自動加算されます。</div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:10px;">
+        <button id="exchange-stone-btn" class="primary">500pt → ガチャ石150個 交換</button>
+        <button id="pull-gacha-1-btn" class="accent">1回引く (石150)</button>
+        <button id="pull-gacha-11-btn" class="accent">11連引く (石1,500 / SR以上確定)</button>
+      </div>
+
       <div id="gacha-results"></div>
-      <div style="margin-top: 12px;">
-        <button id="close-gacha-btn">閉じる</button>
-      </div>
     </div>
   </div>
 
-  <!-- 編成モーダル -->
-  <div id="deck-modal" class="modal">
-    <div class="modal-content">
-      <div class="modal-title">デッキ編成（所持カードから5人選択）</div>
-      <div id="roster-list" style="margin-top:10px;"></div>
-      <div style="text-align: right; margin-top: 12px;">
-        <button id="close-deck-btn">決定して閉じる</button>
+  <!-- 4. 編成・スキル育成画面 -->
+  <div id="screen-deck" class="screen">
+    <div class="panel-box">
+      <div class="panel-heading">
+        <span>デッキ編成（5人選択）＆ スキル育成（MAX Lv.10）</span>
+        <button id="save-deck-btn" class="primary">この5人で編成確定</button>
       </div>
+      <div style="font-size:11px; color:#555; margin-bottom:10px; line-height:1.5;">
+        ・Lv.2/4/6/8/10で<strong>性能上昇</strong>、Lv.3/5/7/9で<strong>ゲージ短縮</strong>が交互に進みます。<br>
+        ・所持Ptを使ってスキル強化用pt（<strong>小:50pt / 中:100pt / 大:200pt</strong>）を投入でき、ガチャのダブりptとも合算されます。
+      </div>
+      <div id="deck-roster-list"></div>
     </div>
   </div>
 
   <script>
-    const TARGET_PACK = '1a';
+    const STORAGE_KEY = 'keyakise_puzzle_save_v2';
     const DECK_SIZE = 5;
-    const ROWS = 6;
-    const COLS = 6;
+    const ROWS = 9;
+    const COLS = 9;
 
-    // 現在のCSS変数から1マスの落下距離（玉サイズ + ギャップ）を取得
-    function getCellPitch() {
-      const styles = getComputedStyle(document.documentElement);
-      const size = parseFloat(styles.getPropertyValue('--gem-size')) || 56;
-      const gap = parseFloat(styles.getPropertyValue('--gem-gap')) || 6;
-      return size + gap;
-    }
+    const STONE_PER_PULL = 150;
+    const STONES_PER_11PULL = 1500;
+    const EXCHANGE_PT_COST = 500;
+
+    const FIRST_CLEAR_PT = 500;
+    const NORMAL_CLEAR_PT = 75;
+    const SET_CLEAR_BONUS_PT = 1500;
+    const MOVE_BONUS_PER_TURN = 500;
+    const BOMB_THRESHOLD = 6;
+    const BASE_BOOST_WEIGHT = 3;
 
     const COLOR_MAP = {
       red: '#e74c3c',
@@ -633,14 +653,7 @@
       pink: '#f8a5c2',
       yellow: '#f7d794'
     };
-    const COLORS = [
-      COLOR_MAP.red,
-      COLOR_MAP.blue,
-      COLOR_MAP.green,
-      COLOR_MAP.pink,
-      COLOR_MAP.yellow
-    ];
-
+    const COLORS = Object.values(COLOR_MAP);
     const COLOR_LABEL_MAP = {
       [COLOR_MAP.red]: '赤',
       [COLOR_MAP.blue]: '青',
@@ -649,97 +662,442 @@
       [COLOR_MAP.yellow]: '黄色'
     };
 
-    const BOMB_THRESHOLD = 6;
-    const BOOST_WEIGHT = 3;
-    const MOVE_BONUS_PER_TURN = 1500;
+    // Lv1〜Lv10 総必要スキルpt（SSR:10000 / SR:7000 / R:4000）
+    const SKILL_EXP_TABLE = {
+      SSR: [0, 0, 450, 1000, 1650, 2450, 3450, 4650, 6100, 7900, 10000],
+      SR:  [0, 0, 300, 650,  1100, 1650, 2350, 3200, 4250, 5500, 7000],
+      R:   [0, 0, 200, 400,  650,  950,  1350, 1850, 2450, 3150, 4000]
+    };
+
+    function getDuplicationPt(pullCount) {
+      if (pullCount <= 1) return 0;
+      const table = {
+        2: 150, 3: 200, 4: 250, 5: 300,
+        6: 350, 7: 400, 8: 500, 9: 600, 10: 700
+      };
+      if (table[pullCount] !== undefined) return table[pullCount];
+      if (pullCount <= 20) return 800;
+      return 1000;
+    }
 
     const STAGES = [
-      { stage: 1, moves: 14, type: 'score', target: 3500, label: 'スコア 3,500 到達' },
-      { stage: 2, moves: 16, type: 'color', color: COLOR_MAP.pink, target: 18, label: 'サクラピンク玉を 18個 消去' },
-      { stage: 3, moves: 18, type: 'color', color: COLOR_MAP.green, target: 24, label: '緑玉を 24個 消去' },
-      { stage: 4, moves: 18, type: 'score', target: 8000, label: 'スコア 8,000 到達' },
-      { stage: 5, moves: 20, type: 'totalGems', target: 65, label: 'パズル玉を合計 65個 消去' }
+      { id: 1,  moves: 16, type: 'score',     target: 6000,  label: 'スコア 6,000 到達' },
+      { id: 2,  moves: 18, type: 'color',     color: COLOR_MAP.pink,   target: 28, label: 'サクラピンク玉を 28個 消去' },
+      { id: 3,  moves: 18, type: 'color',     color: COLOR_MAP.green,  target: 30, label: '緑玉を 30個 消去' },
+      { id: 4,  moves: 20, type: 'totalGems', target: 90,    label: 'パズル玉を合計 90個 消去' },
+      { id: 5,  moves: 18, type: 'color',     color: COLOR_MAP.blue,   target: 32, label: '青玉を 32個 消去' },
+      { id: 6,  moves: 20, type: 'score',     target: 11000, label: 'スコア 11,000 到達' },
+      { id: 7,  moves: 20, type: 'color',     color: COLOR_MAP.red,    target: 34, label: '赤玉を 34個 消去' },
+      { id: 8,  moves: 22, type: 'totalGems', target: 115,   label: 'パズル玉を合計 115個 消去' },
+      { id: 9,  moves: 20, type: 'color',     color: COLOR_MAP.yellow, target: 36, label: '黄玉を 36個 消去' },
+      { id: 10, moves: 22, type: 'score',     target: 16000, label: 'スコア 16,000 到達' },
+      { id: 11, moves: 20, type: 'score',     target: 18000, label: 'スコア 18,000 到達' },
+      { id: 12, moves: 20, type: 'color',     color: COLOR_MAP.pink,   target: 40, label: 'サクラピンク玉を 40個 消去' },
+      { id: 13, moves: 22, type: 'totalGems', target: 135,   label: 'パズル玉を合計 135個 消去' },
+      { id: 14, moves: 20, type: 'color',     color: COLOR_MAP.green,  target: 42, label: '緑玉を 42個 消去' },
+      { id: 15, moves: 22, type: 'score',     target: 22000, label: 'スコア 22,000 到達' },
+      { id: 16, moves: 22, type: 'color',     color: COLOR_MAP.blue,   target: 44, label: '青玉を 44個 消去' },
+      { id: 17, moves: 22, type: 'totalGems', target: 155,   label: 'パズル玉を合計 155個 消去' },
+      { id: 18, moves: 22, type: 'color',     color: COLOR_MAP.red,    target: 46, label: '赤玉を 46個 消去' },
+      { id: 19, moves: 24, type: 'color',     color: COLOR_MAP.yellow, target: 48, label: '黄玉を 48個 消去' },
+      { id: 20, moves: 25, type: 'score',     target: 30000, label: 'スコア 30,000 到達' }
     ];
-
-    let currentStageIdx = 0;
-    let movesLeft = 14;
-    let stageScore = 0;
-    let clearedByColor = {};
-    let totalClearedGems = 0;
-    let isStageEnded = false;
 
     function normalizeColor(val) {
       if (!val) return COLOR_MAP.green;
       const raw = String(val).trim();
       const lower = raw.toLowerCase();
-
-      const aliasMap = {
+      const map = {
         '赤': COLOR_MAP.red, 'red': COLOR_MAP.red, '#e74c3c': COLOR_MAP.red,
-        '青': COLOR_MAP.blue, '空色': COLOR_MAP.blue, '水色': COLOR_MAP.blue, 'blue': COLOR_MAP.blue, 'skyblue': COLOR_MAP.blue, '#5dade2': COLOR_MAP.blue,
+        '青': COLOR_MAP.blue, '空色': COLOR_MAP.blue, '水色': COLOR_MAP.blue, 'blue': COLOR_MAP.blue, '#5dade2': COLOR_MAP.blue,
         '緑': COLOR_MAP.green, 'green': COLOR_MAP.green, '#5eb954': COLOR_MAP.green,
         'サクラピンク': COLOR_MAP.pink, 'さくらピンク': COLOR_MAP.pink, '桜ピンク': COLOR_MAP.pink, 'ピンク': COLOR_MAP.pink, 'pink': COLOR_MAP.pink, '#f8a5c2': COLOR_MAP.pink,
         '黄色': COLOR_MAP.yellow, '黄': COLOR_MAP.yellow, 'yellow': COLOR_MAP.yellow, '#f7d794': COLOR_MAP.yellow
       };
-      return aliasMap[raw] || aliasMap[lower] || raw;
+      return map[raw] || map[lower] || COLOR_MAP.green;
     }
 
-    function getGaugeColor(hexColor) {
-      if (hexColor === COLOR_MAP.yellow) return '#d4a017';
-      if (hexColor === COLOR_MAP.pink) return '#d66b92';
-      return hexColor;
+    function getGaugeColor(hex) {
+      if (hex === COLOR_MAP.yellow) return '#d4a017';
+      if (hex === COLOR_MAP.pink) return '#d66b92';
+      return hex;
     }
 
+    // initGauge = Lv1初期ゲージ、minGauge = Lv10最終ゲージ
     let masterCards = [
-      { pack: '1a', id: '1101', name: '［愛MUSTBE］谷口愛季', short: 'MB谷口', rarity: 'SSR', rate: 1, color: normalizeColor('pink'), imageUrl: './images/1a_ssr_taniguchi.jpg', maxGauge: 15, desc: '縦2列を消す', skillType: 'clearCols', skillParam: '2' },
-      { pack: '1a', id: '1102', name: '［愛MUSTBE］山川宇衣', short: 'MB山川', rarity: 'SSR', rate: 1, color: normalizeColor('blue'), imageUrl: './images/1a_ssr_yamakawa.jpg', maxGauge: 12, desc: 'ランダムな7個を青玉に変化', skillType: 'convert', skillParam: 'blue,7' },
-      { pack: '1a', id: '1103', name: '［愛MUSTBE］山﨑天', short: 'MB山﨑', rarity: 'SSR', rate: 1, color: normalizeColor('green'), imageUrl: './images/1a_ssr_yamasaki.jpg', maxGauge: 18, desc: 'ランダムな3マスにボムを生成', skillType: 'spawnBomb', skillParam: '3' },
-      { pack: '1a', id: '1104', name: '［愛MUSTBE］森田ひかる', short: 'MB森田', rarity: 'SSR', rate: 1, color: normalizeColor('red'), imageUrl: './images/1a_ssr_morita.jpg', maxGauge: 20, desc: '4ターン赤玉が落ちてきやすくなる', skillType: 'boostDrop', skillParam: 'red,4' },
-      { pack: '1a', id: '1105', name: '［愛MUSTBE］守屋麗奈', short: 'MB守屋', rarity: 'SSR', rate: 1, color: normalizeColor('yellow'), imageUrl: './images/1a_ssr_moriya.jpg', maxGauge: 14, desc: '黄玉を全て消す', skillType: 'clearColor', skillParam: 'yellow' }
+      { pack: '1a', id: '1101', name: '［愛MUSTBE］谷口愛季', short: 'MB谷口', rarity: 'SSR', rate: 1, color: COLOR_MAP.pink,   imageUrl: './images/1a_ssr_taniguchi.jpg', initGauge: 16, minGauge: 12, skillType: 'clearCols',       skillParam: '2' },
+      { pack: '1a', id: '1102', name: '［愛MUSTBE］山川宇衣', short: 'MB山川', rarity: 'SSR', rate: 1, color: COLOR_MAP.blue,   imageUrl: './images/1a_ssr_yamakawa.jpg',  initGauge: 14, minGauge: 10, skillType: 'convert',           skillParam: 'blue,8' },
+      { pack: '1a', id: '1103', name: '［愛MUSTBE］山﨑天',   short: 'MB山﨑', rarity: 'SSR', rate: 1, color: COLOR_MAP.green,  imageUrl: './images/1a_ssr_yamasaki.jpg',  initGauge: 18, minGauge: 14, skillType: 'spawnBomb',         skillParam: '3' },
+      { pack: '1a', id: '1104', name: '［愛MUSTBE］森田ひかる', short: 'MB森田', rarity: 'SSR', rate: 1, color: COLOR_MAP.red,    imageUrl: './images/1a_ssr_morita.jpg',    initGauge: 18, minGauge: 14, skillType: 'boostDrop',         skillParam: 'red,4' },
+      { pack: '1a', id: '1105', name: '［愛MUSTBE］守屋麗奈', short: 'MB守屋', rarity: 'SSR', rate: 1, color: COLOR_MAP.yellow, imageUrl: './images/1a_ssr_moriya.jpg',    initGauge: 15, minGauge: 11, skillType: 'clearColor',        skillParam: 'yellow' },
+      { pack: '1a', id: '1106', name: '[SR]谷口愛季',          short: 'SR谷口', rarity: 'SR',  rate: 3, color: COLOR_MAP.pink,   imageUrl: '',                              initGauge: 14, minGauge: 10, skillType: 'clearRows',         skillParam: '1' },
+      { pack: '1a', id: '1107', name: '[SR]山川宇衣',          short: 'SR山川', rarity: 'SR',  rate: 3, color: COLOR_MAP.blue,   imageUrl: '',                              initGauge: 13, minGauge: 9,  skillType: 'chargeOtherSkills', skillParam: '4' },
+      { pack: '1a', id: '1108', name: '[SR]山﨑天',            short: 'SR山﨑', rarity: 'SR',  rate: 3, color: COLOR_MAP.green,  imageUrl: '',                              initGauge: 12, minGauge: 8,  skillType: 'shuffleBoard',      skillParam: '' },
+      { pack: '1a', id: '1109', name: '[SR]森田ひかる',        short: 'SR森田', rarity: 'SR',  rate: 3, color: COLOR_MAP.red,    imageUrl: '',                              initGauge: 14, minGauge: 10, skillType: 'clearCols',         skillParam: '1' },
+      { pack: '1a', id: '1110', name: '[SR]守屋麗奈',          short: 'SR守屋', rarity: 'SR',  rate: 3, color: COLOR_MAP.yellow, imageUrl: '',                              initGauge: 14, minGauge: 10, skillType: 'convert',           skillParam: 'yellow,5' },
+      { pack: '1a', id: '1111', name: '[R]谷口愛季',           short: 'R谷口',  rarity: 'R',   rate: 8, color: COLOR_MAP.pink,   imageUrl: '',                              initGauge: 12, minGauge: 8,  skillType: 'convert',           skillParam: 'pink,4' },
+      { pack: '1a', id: '1112', name: '[R]山川宇衣',           short: 'R山川',  rarity: 'R',   rate: 8, color: COLOR_MAP.blue,   imageUrl: '',                              initGauge: 12, minGauge: 8,  skillType: 'clearCols',         skillParam: '1' },
+      { pack: '1a', id: '1113', name: '[R]山﨑天',             short: 'R山﨑',  rarity: 'R',   rate: 8, color: COLOR_MAP.green,  imageUrl: '',                              initGauge: 12, minGauge: 8,  skillType: 'clearRows',         skillParam: '1' },
+      { pack: '1a', id: '1114', name: '[R]森田ひかる',         short: 'R森田',  rarity: 'R',   rate: 8, color: COLOR_MAP.red,    imageUrl: '',                              initGauge: 13, minGauge: 9,  skillType: 'spawnBomb',         skillParam: '1' },
+      { pack: '1a', id: '1115', name: '[R]守屋麗奈',           short: 'R守屋',  rarity: 'R',   rate: 8, color: COLOR_MAP.yellow, imageUrl: '',                              initGauge: 12, minGauge: 8,  skillType: 'chargeOtherSkills', skillParam: '3' }
     ];
 
-    let ownedIds = new Set();
-    let deck = [];
+    let saveData = {
+      pt: 1500,
+      stones: 1500,
+      clearedStageIds: [],
+      claimedSetBonuses: [],
+      selectedStageId: 1,
+      deckIds: ['1111', '1112', '1113', '1114', '1115'],
+      cards: {
+        '1111': { pullCount: 1, skillPt: 0 },
+        '1112': { pullCount: 1, skillPt: 0 },
+        '1113': { pullCount: 1, skillPt: 0 },
+        '1114': { pullCount: 1, skillPt: 0 },
+        '1115': { pullCount: 1, skillPt: 0 }
+      }
+    };
 
+    function persistSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+      } catch (e) {}
+      updateHeaderUI();
+    }
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        saveData = {
+          ...saveData,
+          ...parsed,
+          clearedStageIds: Array.isArray(parsed.clearedStageIds) ? parsed.clearedStageIds : [],
+          claimedSetBonuses: Array.isArray(parsed.claimedSetBonuses) ? parsed.claimedSetBonuses : [],
+          deckIds: Array.isArray(parsed.deckIds) && parsed.deckIds.length === DECK_SIZE ? parsed.deckIds : saveData.deckIds,
+          cards: parsed.cards && typeof parsed.cards === 'object' ? parsed.cards : saveData.cards
+        };
+      } catch (e) {}
+    }
+
+    function getCardProgress(cardId) {
+      if (!saveData.cards[cardId]) {
+        saveData.cards[cardId] = { pullCount: 0, skillPt: 0 };
+      }
+      return saveData.cards[cardId];
+    }
+
+    function getSkillLevel(card) {
+      const prog = getCardProgress(card.id);
+      const table = SKILL_EXP_TABLE[card.rarity] || SKILL_EXP_TABLE.R;
+      let lv = 1;
+      for (let i = 2; i <= 10; i++) {
+        if (prog.skillPt >= table[i]) lv = i;
+      }
+      return lv;
+    }
+
+    // 交互レベルアップの段階計算：
+    // Lv.2, 4, 6, 8, 10 -> 性能上昇段階（1〜5）
+    // Lv.3, 5, 7, 9     -> ゲージ短縮段階（1〜4）
+    function getAlternatingGrowthState(card) {
+      const lv = getSkillLevel(card);
+      const perfStep = lv >= 2 ? Math.ceil(lv / 2) : 0; // Lv2->1, Lv3->1, Lv4->2 ... Lv10->5
+      const shortStep = lv >= 3 ? Math.floor((lv - 1) / 2) : 0; // Lv2->0, Lv3->1, Lv4->1, Lv5->2, Lv6->2, Lv7->3, Lv8->3, Lv9->4, Lv10->4
+
+      const initG = Math.max(5, Number(card.initGauge) || 15);
+      const rawMinG = (card.minGauge !== undefined && card.minGauge !== null && card.minGauge !== '')
+        ? Number(card.minGauge)
+        : Math.max(5, initG - 4);
+      const finalG = Math.max(5, Math.min(initG, rawMinG));
+      const totalDiff = Math.max(0, initG - finalG);
+      const reduced = Math.round(totalDiff * (shortStep / 4));
+      const currentGauge = Math.max(finalG, initG - reduced);
+
+      const nextLv = lv < 10 ? lv + 1 : null;
+      const nextType = !nextLv ? 'MAX' : (nextLv % 2 === 0 ? '性能UP' : 'ゲージ短縮');
+
+      return { lv, perfStep, shortStep, initG, finalG, currentGauge, nextLv, nextType };
+    }
+
+    function getEffectiveMaxGauge(card) {
+      return getAlternatingGrowthState(card).currentGauge;
+    }
+
+    function getLeveledSkillInfo(card) {
+      const state = getAlternatingGrowthState(card);
+      const { lv, perfStep, nextType } = state;
+      const params = String(card.skillParam || '').split(',').map(s => s.trim());
+      const nextLabel = nextType === 'MAX' ? 'MAX' : `次:${nextType}`;
+
+      if (card.skillType === 'clearCols') {
+        const baseCols = Number(params[0]) || 1;
+        const cols = Math.min(COLS, baseCols + Math.floor(perfStep / 2));
+        return { desc: `縦${cols}列消去 (${nextLabel})`, cols };
+      }
+      if (card.skillType === 'clearRows') {
+        const baseRows = Number(params[0]) || 1;
+        const rows = Math.min(ROWS, baseRows + Math.floor(perfStep / 2));
+        return { desc: `横${rows}列消去 (${nextLabel})`, rows };
+      }
+      if (card.skillType === 'clearColor') {
+        const col = normalizeColor(params[0]) || card.color;
+        const label = COLOR_LABEL_MAP[col] || '指定色';
+        return { desc: `${label}全消去 (${nextLabel})`, targetColor: col };
+      }
+      if (card.skillType === 'spawnBomb') {
+        const baseCount = Number(params[0]) || 2;
+        const count = baseCount + perfStep;
+        return { desc: `ボム${count}個生成 (${nextLabel})`, count };
+      }
+      if (card.skillType === 'convert') {
+        const col = normalizeColor(params[0]) || card.color;
+        const label = COLOR_LABEL_MAP[col] || '指定色';
+        const baseCount = Number(params[1]) || 6;
+        const count = baseCount + perfStep * 2;
+        return { desc: `${label}に${count}個変化 (${nextLabel})`, targetColor: col, count };
+      }
+      if (card.skillType === 'boostDrop') {
+        const col = normalizeColor(params[0]) || card.color;
+        const label = COLOR_LABEL_MAP[col] || '指定色';
+        const baseTurns = Number(params[1]) || 3;
+        const turns = baseTurns + Math.floor(perfStep / 2);
+        const weight = BASE_BOOST_WEIGHT + perfStep * 0.6;
+        return { desc: `${label}落ちUP ${turns}T (${nextLabel})`, targetColor: col, turns, weight };
+      }
+      if (card.skillType === 'shuffleBoard') {
+        return { desc: `盤面シャッフル (${nextLabel})` };
+      }
+      if (card.skillType === 'chargeOtherSkills') {
+        const baseAdd = Number(params[0]) || 3;
+        const addGauge = baseAdd + perfStep;
+        return { desc: `他ゲージ+${addGauge} (${nextLabel})`, addGauge };
+      }
+      return { desc: `スキル発動 (${nextLabel})` };
+    }
+
+    function parseExcelRows(rows) {
+      const skillPool = ['clearCols', 'clearRows', 'clearColor', 'spawnBomb', 'convert', 'boostDrop', 'shuffleBoard', 'chargeOtherSkills'];
+      return rows
+        .filter(r => r.id && r.name)
+        .map((r, idx) => {
+          const rawSkill = String(r.skillType || r.skilltype || '').trim();
+          let skillType = rawSkill === 'bootDrop' ? 'boostDrop' : rawSkill;
+          if (!skillType) {
+            skillType = skillPool[idx % skillPool.length];
+          }
+          const color = normalizeColor(r.color);
+          let skillParam = String(r.skillParam || r.skillparam || '').trim();
+          if (!skillParam) {
+            if (skillType === 'clearCols' || skillType === 'clearRows') skillParam = '1';
+            else if (skillType === 'clearColor') skillParam = color;
+            else if (skillType === 'spawnBomb') skillParam = '2';
+            else if (skillType === 'convert') skillParam = `${color},6`;
+            else if (skillType === 'boostDrop') skillParam = `${color},3`;
+            else if (skillType === 'chargeOtherSkills') skillParam = '3';
+          }
+
+          const rawInit = r.maxGauge ?? r.maxgauge ?? r.initGauge ?? r.initgauge;
+          const initGauge = Number(rawInit) || 15;
+          const rawMin = r.minGauge ?? r.mingauge ?? r.finalGauge ?? r.finalgauge;
+          const hasMin = rawMin !== undefined && rawMin !== null && String(rawMin).trim() !== '';
+          const minGauge = hasMin ? (Number(rawMin) || Math.max(5, initGauge - 4)) : Math.max(5, initGauge - 4);
+
+          return {
+            pack: String(r.pack || '1a').trim(),
+            id: String(r.id).trim(),
+            name: String(r.name).trim(),
+            short: String(r.short || String(r.name).slice(0, 4)).trim(),
+            rarity: String(r.rarity || 'R').trim().toUpperCase(),
+            rate: Number(r.rate) || 1,
+            color: color,
+            imageUrl: r.image ? `./images/${String(r.image).trim()}` : '',
+            initGauge,
+            minGauge,
+            skillType,
+            skillParam
+          };
+        });
+    }
+
+    async function loadExcelIfAvailable() {
+      try {
+        const res = await fetch(`./cards.xlsx?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const buf = await res.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+        const parsed = parseExcelRows(rows);
+        if (parsed.length > 0) {
+          masterCards = parsed;
+          const ownedIds = Object.keys(saveData.cards).filter(id => (saveData.cards[id]?.pullCount || 0) > 0);
+          if (ownedIds.length === 0) {
+            const starter = masterCards.filter(c => c.rarity === 'R').slice(0, DECK_SIZE);
+            const fallbackStarter = starter.length === DECK_SIZE ? starter : masterCards.slice(0, DECK_SIZE);
+            fallbackStarter.forEach(c => {
+              saveData.cards[c.id] = { pullCount: 1, skillPt: 0 };
+            });
+            saveData.deckIds = fallbackStarter.map(c => c.id);
+          }
+        }
+      } catch (e) {}
+    }
+
+    const screens = {
+      puzzle: document.getElementById('screen-puzzle'),
+      stage: document.getElementById('screen-stage'),
+      gacha: document.getElementById('screen-gacha'),
+      deck: document.getElementById('screen-deck')
+    };
+    const navButtons = {
+      puzzle: document.getElementById('tab-puzzle-btn'),
+      stage: document.getElementById('tab-stage-btn'),
+      gacha: document.getElementById('tab-gacha-btn'),
+      deck: document.getElementById('tab-deck-btn')
+    };
+
+    function showScreen(name) {
+      Object.entries(screens).forEach(([key, el]) => {
+        el.classList.toggle('active', key === name);
+      });
+      Object.entries(navButtons).forEach(([key, btn]) => {
+        btn.classList.toggle('active-tab', key === name && key !== 'gacha');
+      });
+      if (name === 'stage') renderStageSelect();
+      if (name === 'gacha') renderGachaScreen();
+      if (name === 'deck') renderDeckAndGrowthScreen();
+      if (name === 'puzzle') renderDeck();
+    }
+
+    navButtons.puzzle.addEventListener('click', () => showScreen('puzzle'));
+    navButtons.stage.addEventListener('click', () => showScreen('stage'));
+    navButtons.gacha.addEventListener('click', () => showScreen('gacha'));
+    navButtons.deck.addEventListener('click', () => showScreen('deck'));
+
+    function updateHeaderUI() {
+      document.getElementById('nav-pt').textContent = saveData.pt.toLocaleString();
+      document.getElementById('nav-stones').textContent = saveData.stones.toLocaleString();
+      const gPtEl = document.getElementById('gacha-pt-val');
+      const gStEl = document.getElementById('gacha-stone-val');
+      if (gPtEl) gPtEl.textContent = saveData.pt.toLocaleString();
+      if (gStEl) gStEl.textContent = saveData.stones.toLocaleString();
+    }
+
+    let deck = [];
     let grid = [];
     let selected = [];
     let isDragging = false;
     let isTouchDragging = false;
     let isAnimating = false;
-    let gachaPt = 1000;
+    let isStageEnded = false;
+
+    let movesLeft = 16;
+    let stageScore = 0;
+    let clearedByColor = {};
+    let totalClearedGems = 0;
 
     let boostColor = null;
     let boostTurns = 0;
+    let boostWeight = BASE_BOOST_WEIGHT;
 
     const boardEl = document.getElementById('board');
     const scoreEl = document.getElementById('score');
     const movesValEl = document.getElementById('moves-val');
     const missionTitleEl = document.getElementById('mission-title');
     const missionProgressEl = document.getElementById('mission-progress');
-    const gachaPtEl = document.getElementById('gacha-pt');
-    const boostStatusEl = document.getElementById('boost-status');
+    const subBannerEl = document.getElementById('sub-banner');
     const deckAreaEl = document.getElementById('deck-area');
-    const deckModalEl = document.getElementById('deck-modal');
-    const gachaModalEl = document.getElementById('gacha-modal');
-    const rosterListEl = document.getElementById('roster-list');
     const cutinOverlayEl = document.getElementById('cutin-overlay');
     const resultOverlayEl = document.getElementById('result-overlay');
 
     function getCurrentStage() {
-      return STAGES[currentStageIdx % STAGES.length];
+      return STAGES.find(s => s.id === saveData.selectedStageId) || STAGES[0];
+    }
+
+    function buildActiveDeck() {
+      const ownedCards = masterCards.filter(c => (saveData.cards[c.id]?.pullCount || 0) > 0);
+      const validIds = saveData.deckIds.filter(id => (saveData.cards[id]?.pullCount || 0) > 0);
+      for (const c of ownedCards) {
+        if (validIds.length >= DECK_SIZE) break;
+        if (!validIds.includes(c.id)) validIds.push(c.id);
+      }
+      saveData.deckIds = validIds.slice(0, DECK_SIZE);
+      deck = saveData.deckIds.map(id => {
+        const base = masterCards.find(c => c.id === id) || masterCards[0];
+        return {
+          ...base,
+          gauge: 0,
+          maxGauge: getEffectiveMaxGauge(base)
+        };
+      });
     }
 
     function calcChainScore(count) {
       if (count <= 0) return 0;
-      const unitScore = 100 + Math.max(0, count - 3) * 25;
-      return count * unitScore;
+      const unit = 100 + Math.max(0, count - 3) * 25;
+      return count * unit;
+    }
+
+    function getCellPitch() {
+      const st = getComputedStyle(document.documentElement);
+      const size = parseFloat(st.getPropertyValue('--gem-size')) || 38;
+      const gap = parseFloat(st.getPropertyValue('--gem-gap')) || 3;
+      return size + gap;
+    }
+
+    function createAvatarHTML(member) {
+      const bg = getGaugeColor(member.color);
+      return `
+        <div style="width:100%; height:100%; background:${bg}; display:flex; align-items:center; justify-content:center;">
+          <img src="${member.imageUrl}" alt="${member.name}"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+          <span style="display:none;">${member.short}</span>
+        </div>
+      `;
+    }
+
+    function renderDeck() {
+      deckAreaEl.innerHTML = '';
+      deck.forEach((member, idx) => {
+        member.maxGauge = getEffectiveMaxGauge(member);
+        const lv = getSkillLevel(member);
+        const info = getLeveledSkillInfo(member);
+        const pct = Math.min(100, Math.floor((member.gauge / member.maxGauge) * 100));
+        const isReady = member.gauge >= member.maxGauge;
+
+        const slot = document.createElement('div');
+        slot.className = 'member-slot' + (isReady ? ' ready' : '');
+        slot.innerHTML = `
+          <span class="rarity-badge rarity-${member.rarity}">${member.rarity}</span>
+          <div class="card-avatar" style="border-color:${getGaugeColor(member.color)};">
+            ${createAvatarHTML(member)}
+          </div>
+          <div class="member-name">${member.name}</div>
+          <div class="skill-lv-tag">Lv.${lv}</div>
+          <div class="skill-desc">${info.desc}</div>
+          <div class="gauge-bg">
+            <div class="gauge-fill" style="width:${pct}%; background:${getGaugeColor(member.color)};"></div>
+          </div>
+          <div class="gauge-text">${isReady ? 'SKILL OK' : `${member.gauge}/${member.maxGauge}`}</div>
+        `;
+        if (isReady) {
+          slot.addEventListener('click', () => {
+            if (!isAnimating && !isStageEnded) activateSkill(idx);
+          });
+        }
+        deckAreaEl.appendChild(slot);
+      });
     }
 
     function updateStatusUI() {
       const st = getCurrentStage();
+      const setNum = Math.ceil(st.id / 10);
       movesValEl.textContent = movesLeft;
       movesValEl.classList.toggle('low', movesLeft <= 3);
       scoreEl.textContent = stageScore.toLocaleString();
-      missionTitleEl.textContent = `STAGE ${currentStageIdx + 1} ミッション`;
+      missionTitleEl.textContent = `STAGE ${st.id} (SET ${setNum})`;
 
       if (st.type === 'score') {
         missionProgressEl.textContent = `${st.label} (${stageScore.toLocaleString()} / ${st.target.toLocaleString()})`;
@@ -759,37 +1117,206 @@
       updateStatusUI();
     }
 
+    function renderBanner(message = '') {
+      if (message) {
+        subBannerEl.textContent = message;
+        subBannerEl.style.color = '#2980b9';
+        return;
+      }
+      if (boostColor && boostTurns > 0) {
+        const label = COLOR_LABEL_MAP[boostColor] || boostColor;
+        subBannerEl.textContent = `【${label}】が落ちてきやすい（残り ${boostTurns} ターン）`;
+        subBannerEl.style.color = getGaugeColor(boostColor);
+      } else {
+        subBannerEl.textContent = '';
+      }
+    }
+
+    function consumeBoostTurn() {
+      if (boostTurns > 0) {
+        boostTurns -= 1;
+        if (boostTurns <= 0) {
+          boostColor = null;
+          boostTurns = 0;
+          boostWeight = BASE_BOOST_WEIGHT;
+        }
+        renderBanner();
+      }
+    }
+
+    function pickGemColor() {
+      if (!boostColor || boostTurns <= 0) {
+        return COLORS[Math.floor(Math.random() * COLORS.length)];
+      }
+      const weighted = COLORS.map(col => ({
+        color: col,
+        weight: col === boostColor ? boostWeight : 1
+      }));
+      const total = weighted.reduce((acc, item) => acc + item.weight, 0);
+      let r = Math.random() * total;
+      for (const item of weighted) {
+        if (r < item.weight) return item.color;
+        r -= item.weight;
+      }
+      return COLORS[0];
+    }
+
+    function hasValidMove() {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = grid[r][c];
+          if (!cell || cell.isBomb) continue;
+          const color = cell.color;
+          const visited = new Set([`${r},${c}`]);
+          const stack = [[r, c]];
+          while (stack.length > 0) {
+            const [cr, cc] = stack.pop();
+            if (visited.size >= 3) return true;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                const nr = cr + dr;
+                const nc = cc + dc;
+                const key = `${nr},${nc}`;
+                if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !visited.has(key)) {
+                  const nCell = grid[nr][nc];
+                  if (nCell && !nCell.isBomb && nCell.color === color) {
+                    visited.add(key);
+                    stack.push([nr, nc]);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    function shuffleBoardKeepBombs() {
+      const normalCells = [];
+      const bombPositions = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = grid[r][c];
+          if (cell && cell.isBomb) {
+            bombPositions.push({ r, c, cell });
+          } else {
+            normalCells.push(cell ? cell.color : pickGemColor());
+          }
+        }
+      }
+      for (let i = normalCells.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [normalCells[i], normalCells[j]] = [normalCells[j], normalCells[i]];
+      }
+      let idx = 0;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (bombPositions.some(b => b.r === r && b.c === c)) continue;
+          grid[r][c] = { color: normalCells[idx++], isBomb: false, dropOffset: 0 };
+        }
+      }
+      bombPositions.forEach(b => {
+        grid[b.r][b.c] = b.cell;
+      });
+    }
+
+    function ensurePlayableBoard() {
+      let guard = 0;
+      while (!hasValidMove() && guard < 15) {
+        shuffleBoardKeepBombs();
+        guard++;
+      }
+      if (guard > 0) {
+        renderBanner('手詰まりだったため盤面を自動シャッフルしました');
+        setTimeout(() => renderBanner(), 1600);
+      }
+    }
+
+    function startStage() {
+      const st = getCurrentStage();
+      buildActiveDeck();
+      movesLeft = st.moves;
+      stageScore = 0;
+      clearedByColor = {};
+      totalClearedGems = 0;
+      isStageEnded = false;
+      isDragging = false;
+      isTouchDragging = false;
+      selected = [];
+      boostColor = null;
+      boostTurns = 0;
+      boostWeight = BASE_BOOST_WEIGHT;
+
+      resultOverlayEl.classList.remove('open');
+      renderBanner();
+      renderDeck();
+      updateStatusUI();
+      initBoard();
+    }
+
     function checkStageOutcome() {
       if (isStageEnded) return;
+      ensurePlayableBoard();
+
       const st = getCurrentStage();
+      let cleared = false;
+      if (st.type === 'score' && stageScore >= st.target) cleared = true;
+      if (st.type === 'color' && (clearedByColor[st.color] || 0) >= st.target) cleared = true;
+      if (st.type === 'totalGems' && totalClearedGems >= st.target) cleared = true;
 
-      let isCleared = false;
-      if (st.type === 'score' && stageScore >= st.target) isCleared = true;
-      if (st.type === 'color' && (clearedByColor[st.color] || 0) >= st.target) isCleared = true;
-      if (st.type === 'totalGems' && totalClearedGems >= st.target) isCleared = true;
-
-      if (isCleared) {
+      if (cleared) {
         isStageEnded = true;
         const speedBonus = movesLeft * MOVE_BONUS_PER_TURN;
-        const finalScore = stageScore + speedBonus;
-        stageScore = finalScore;
-        gachaPt += finalScore;
-        scoreEl.textContent = finalScore.toLocaleString();
-        gachaPtEl.textContent = gachaPt.toLocaleString();
+        const scorePart = stageScore + speedBonus;
+        const isFirstClear = !saveData.clearedStageIds.includes(st.id);
+        if (isFirstClear) {
+          saveData.clearedStageIds.push(st.id);
+        }
+
+        const firstBonus = isFirstClear ? FIRST_CLEAR_PT : 0;
+        const normalBonus = NORMAL_CLEAR_PT;
+
+        const setNum = Math.ceil(st.id / 10);
+        const setStart = (setNum - 1) * 10 + 1;
+        const setEnd = setNum * 10;
+        const setStages = STAGES.filter(s => s.id >= setStart && s.id <= setEnd);
+        const isSetCompleted = setStages.every(s => saveData.clearedStageIds.includes(s.id));
+        const isFirstSetBonus = isSetCompleted && !saveData.claimedSetBonuses.includes(setNum);
+        if (isFirstSetBonus) {
+          saveData.claimedSetBonuses.push(setNum);
+        }
+        const setBonus = isFirstSetBonus ? SET_CLEAR_BONUS_PT : 0;
+
+        const earnedPt = firstBonus + normalBonus + setBonus;
+        saveData.pt += earnedPt;
+        persistSave();
 
         document.getElementById('result-title').textContent = 'STAGE CLEAR';
         document.getElementById('result-title').style.color = '#ff9f43';
         document.getElementById('result-detail').innerHTML = `
-          パズルスコア: ${(finalScore - speedBonus).toLocaleString()}<br>
-          残り手数ボーナス (${movesLeft}手 × ${MOVE_BONUS_PER_TURN.toLocaleString()}): +${speedBonus.toLocaleString()}<br>
-          <strong>最終スコア: ${finalScore.toLocaleString()}（ガチャPt獲得）</strong>
+          スコア: ${scorePart.toLocaleString()}（残り${movesLeft}手ボーナス +${speedBonus.toLocaleString()}）<br>
+          通常クリアpt: +${normalBonus}pt<br>
+          ${isFirstClear ? `初クリアボーナス: +${firstBonus}pt<br>` : ''}
+          ${isFirstSetBonus ? `<strong>SET ${setNum} 完走ボーナス: +${setBonus}pt</strong><br>` : ''}
+          <strong>獲得ポイント: +${earnedPt.toLocaleString()}pt</strong>
         `;
-        const btn = document.getElementById('result-btn');
-        btn.textContent = '次のステージへ';
-        btn.onclick = () => {
-          currentStageIdx += 1;
-          startStage();
-        };
+
+        const nextBtn = document.getElementById('result-next-btn');
+        const nextStage = STAGES.find(s => s.id === st.id + 1);
+        if (nextStage) {
+          nextBtn.style.display = 'inline-block';
+          nextBtn.textContent = `STAGE ${nextStage.id} へ`;
+          nextBtn.onclick = () => {
+            saveData.selectedStageId = nextStage.id;
+            persistSave();
+            startStage();
+          };
+        } else {
+          nextBtn.style.display = 'none';
+        }
+        document.getElementById('result-retry-btn').onclick = () => startStage();
         resultOverlayEl.classList.add('open');
         return;
       }
@@ -802,186 +1329,23 @@
           手数上限に達しました。<br>
           最終スコア: ${stageScore.toLocaleString()}
         `;
-        const btn = document.getElementById('result-btn');
-        btn.textContent = 'もう一度挑戦する';
-        btn.onclick = () => {
-          startStage();
-        };
+        document.getElementById('result-next-btn').style.display = 'none';
+        document.getElementById('result-retry-btn').onclick = () => startStage();
         resultOverlayEl.classList.add('open');
       }
     }
 
-    function startStage() {
-      const st = getCurrentStage();
-      movesLeft = st.moves;
-      stageScore = 0;
-      clearedByColor = {};
-      totalClearedGems = 0;
-      isStageEnded = false;
-      isDragging = false;
-      isTouchDragging = false;
-      selected = [];
-      boostColor = null;
-      boostTurns = 0;
-      deck.forEach(m => { m.gauge = 0; });
-
-      resultOverlayEl.classList.remove('open');
-      renderBoostStatus();
-      renderDeck();
-      updateStatusUI();
-      initBoard();
-    }
-
-    function renderBoostStatus() {
-      if (boostColor && boostTurns > 0) {
-        const label = COLOR_LABEL_MAP[boostColor] || boostColor;
-        boostStatusEl.textContent = `【${label}】が落ちてきやすい（残り ${boostTurns} ターン）`;
-        boostStatusEl.style.color = getGaugeColor(boostColor);
-      } else {
-        boostStatusEl.textContent = '';
-      }
-    }
-
-    function consumeBoostTurn() {
-      if (boostTurns > 0) {
-        boostTurns -= 1;
-        if (boostTurns <= 0) {
-          boostColor = null;
-          boostTurns = 0;
-        }
-        renderBoostStatus();
-      }
-    }
-
-    function pickGemColor() {
-      if (!boostColor || boostTurns <= 0) {
-        return COLORS[Math.floor(Math.random() * COLORS.length)];
-      }
-      const weighted = COLORS.map(col => ({
-        color: col,
-        weight: col === boostColor ? BOOST_WEIGHT : 1
-      }));
-      const totalWeight = weighted.reduce((sum, item) => sum + item.weight, 0);
-      let r = Math.random() * totalWeight;
-      for (const item of weighted) {
-        if (r < item.weight) return item.color;
-        r -= item.weight;
-      }
-      return COLORS[0];
-    }
-
-    function parseExcelRows(rows) {
-      return rows
-        .filter(r => String(r.pack || '').trim() === TARGET_PACK && r.id && r.name)
-        .map(r => {
-          const rawSkillType = String(r.skillType || r.skilltype || 'clearCenter').trim();
-          const normalizedSkillType = rawSkillType === 'bootDrop' ? 'boostDrop' : rawSkillType;
-
-          return {
-            pack: String(r.pack).trim(),
-            id: String(r.id).trim(),
-            name: String(r.name).trim(),
-            short: String(r.short || String(r.name).slice(0, 4)).trim(),
-            rarity: String(r.rarity || 'R').trim().toUpperCase(),
-            rate: Number(r.rate) || 1,
-            color: normalizeColor(r.color),
-            imageUrl: r.image ? `./images/${String(r.image).trim()}` : '',
-            maxGauge: Number(r.maxGauge || r.maxgauge) || 15,
-            desc: String(r.desc || r.desk || '').trim(),
-            skillType: normalizedSkillType,
-            skillParam: String(r.skillParam || r.skillparam || '').trim()
-          };
-        });
-    }
-
-    async function loadDefaultExcel() {
-      try {
-        const res = await fetch(`./cards.xlsx?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('cards.xlsx not found');
-        const buf = await res.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet);
-        const parsed = parseExcelRows(rows);
-        if (parsed.length >= DECK_SIZE) {
-          masterCards = parsed;
-        }
-      } catch (e) {
-        // 初期データで動作
-      }
-      resetInitialInventory();
-    }
-
-  
-    function resetInitialInventory() {
-      const rCards = masterCards.filter(c => c.rarity === 'R');
-      const initial5 = [...rCards];
-      for (const c of masterCards) {
-        if (initial5.length >= DECK_SIZE) break;
-        if (!initial5.some(item => item.id === c.id)) {
-          initial5.push(c);
-        }
-      }
-      const picked = initial5.slice(0, DECK_SIZE);
-      ownedIds = new Set(picked.map(c => c.id));
-      deck = picked.map(c => ({ ...c, gauge: 0 }));
-      startStage();
-    }
-
-    function createAvatarHTML(member) {
-      const bg = getGaugeColor(member.color);
-      return `
-        <div style="width:100%; height:100%; background:${bg}; display:flex; align-items:center; justify-content:center;">
-          <img src="${member.imageUrl}" alt="${member.name}"
-               onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-          <span style="display:none;">${member.short}</span>
-        </div>
-      `;
-    }
-
-    function renderDeck() {
-      deckAreaEl.innerHTML = '';
-      deck.forEach((member, idx) => {
-        const pct = Math.min(100, Math.floor((member.gauge / member.maxGauge) * 100));
-        const isReady = member.gauge >= member.maxGauge;
-
-        const slot = document.createElement('div');
-        slot.className = 'member-slot' + (isReady ? ' ready' : '');
-        slot.innerHTML = `
-          <span class="rarity-badge rarity-${member.rarity}">${member.rarity}</span>
-          <div class="card-avatar" style="border-color:${getGaugeColor(member.color)};">
-            ${createAvatarHTML(member)}
-          </div>
-          <div class="member-name">${member.name}</div>
-          <div class="skill-desc">${member.desc}</div>
-          <div class="gauge-bg">
-            <div class="gauge-fill" style="width:${pct}%; background:${getGaugeColor(member.color)};"></div>
-          </div>
-          <div class="gauge-text">${isReady ? 'SKILL OK' : `${pct}%`}</div>
-        `;
-
-        if (isReady) {
-          slot.addEventListener('click', () => {
-            if (!isAnimating && !isStageEnded) activateSkill(idx);
-          });
-        }
-        deckAreaEl.appendChild(slot);
-      });
-    }
-
-    function playCutin(member, callback) {
+    function playCutin(member, descText, cb) {
       document.getElementById('cutin-img-box').innerHTML = createAvatarHTML(member);
       document.getElementById('cutin-name').textContent = member.name;
-      document.getElementById('cutin-skill').textContent = member.desc;
-
+      document.getElementById('cutin-skill').textContent = descText;
       cutinOverlayEl.classList.remove('active');
       void cutinOverlayEl.offsetWidth;
       cutinOverlayEl.classList.add('active');
-
       setTimeout(() => {
         cutinOverlayEl.classList.remove('active');
-        callback();
-      }, 750);
+        cb();
+      }, 650);
     }
 
     function chargeSkills(colorCounts) {
@@ -1002,45 +1366,47 @@
 
     function activateSkill(deckIndex) {
       const member = deck[deckIndex];
-      if (member.gauge < member.maxGauge || isStageEnded) return;
+      if (!member || member.gauge < member.maxGauge || isStageEnded) return;
+      const info = getLeveledSkillInfo(member);
 
       member.gauge = 0;
       renderDeck();
       isAnimating = true;
 
-      playCutin(member, () => {
-        const type = member.skillType;
-        const params = member.skillParam.split(',').map(s => s.trim());
-
-        if (type === 'boostDrop') {
-          const targetColor = normalizeColor(params[0]) || member.color;
-          const turns = Number(params[1]) || 3;
-          boostColor = targetColor;
-          boostTurns = turns;
-          renderBoostStatus();
+      playCutin(member, info.desc, () => {
+        if (member.skillType === 'boostDrop') {
+          boostColor = info.targetColor;
+          boostTurns = info.turns;
+          boostWeight = info.weight;
+          renderBanner();
           render(false);
           isAnimating = false;
+          return;
+        }
 
-        } else if (type === 'convert') {
-          const targetColor = normalizeColor(params[0]) || member.color;
-          const count = Number(params[1]) || 6;
+        if (member.skillType === 'convert') {
           const candidates = [];
           for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
-              if (grid[r][c] && !grid[r][c].isBomb && grid[r][c].color !== targetColor) {
+              if (grid[r][c] && !grid[r][c].isBomb && grid[r][c].color !== info.targetColor) {
                 candidates.push({ r, c });
               }
             }
           }
-          shuffle(candidates);
-          candidates.slice(0, count).forEach(pos => {
-            grid[pos.r][pos.c].color = targetColor;
+          for (let i = candidates.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+          }
+          candidates.slice(0, info.count).forEach(pos => {
+            grid[pos.r][pos.c].color = info.targetColor;
           });
           render(false);
+          ensurePlayableBoard();
           isAnimating = false;
+          return;
+        }
 
-        } else if (type === 'spawnBomb') {
-          const count = Number(params[0]) || 2;
+        if (member.skillType === 'spawnBomb') {
           const candidates = [];
           for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
@@ -1049,135 +1415,84 @@
               }
             }
           }
-          shuffle(candidates);
-          candidates.slice(0, count).forEach(pos => {
-            grid[pos.r][pos.c] = createCell(true, 0);
+          for (let i = candidates.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+          }
+          candidates.slice(0, info.count).forEach(pos => {
+            grid[pos.r][pos.c] = { color: pickGemColor(), isBomb: true, dropOffset: 0 };
           });
           render(false);
           isAnimating = false;
+          return;
+        }
 
-        } else {
-          const targets = [];
-          const colorCounts = {};
-          const numParam = Number(params[0]) || 1;
-          const targetRows = type === 'clearRows' ? getCenterIndices(ROWS, numParam) : [];
-          const targetCols = type === 'clearCols' ? getCenterIndices(COLS, numParam) : [];
+        if (member.skillType === 'shuffleBoard') {
+          shuffleBoardKeepBombs();
+          render(false);
+          ensurePlayableBoard();
+          isAnimating = false;
+          return;
+        }
 
-          for (let r = 0; r < ROWS; r++) {
-            for (let c = 0; c < COLS; c++) {
-              const cell = grid[r][c];
-              if (!cell || cell.isBomb) continue;
+        if (member.skillType === 'chargeOtherSkills') {
+          deck.forEach((other, idx) => {
+            if (idx !== deckIndex) {
+              other.gauge = Math.min(other.maxGauge, other.gauge + info.addGauge);
+            }
+          });
+          renderDeck();
+          render(false);
+          isAnimating = false;
+          return;
+        }
 
-              let hit = false;
-              if (type === 'clearRows' && targetRows.includes(r)) hit = true;
-              else if (type === 'clearCols' && targetCols.includes(c)) hit = true;
-              else if (type === 'clearColor') {
-                const targetColor = normalizeColor(params[0]) || member.color;
-                if (cell.color === targetColor) hit = true;
-              } else if (type === 'clearCenter') {
-                if (r >= 1 && r <= 3 && c >= 1 && c <= 3) hit = true;
-              }
+        const targets = [];
+        const colorCounts = {};
+        const targetRows = member.skillType === 'clearRows' ? getCenterIndices(ROWS, info.rows) : [];
+        const targetCols = member.skillType === 'clearCols' ? getCenterIndices(COLS, info.cols) : [];
 
-              if (hit) {
-                targets.push({ r, c });
-                colorCounts[cell.color] = (colorCounts[cell.color] || 0) + 1;
-              }
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const cell = grid[r][c];
+            if (!cell || cell.isBomb) continue;
+            let hit = false;
+            if (member.skillType === 'clearRows' && targetRows.includes(r)) hit = true;
+            else if (member.skillType === 'clearCols' && targetCols.includes(c)) hit = true;
+            else if (member.skillType === 'clearColor' && cell.color === info.targetColor) hit = true;
+
+            if (hit) {
+              targets.push({ r, c });
+              colorCounts[cell.color] = (colorCounts[cell.color] || 0) + 1;
             }
           }
-
-          if (targets.length === 0) {
-            render(false);
-            isAnimating = false;
-            return;
-          }
-
-          const gemElements = boardEl.children;
-          targets.forEach(({ r, c }) => {
-            gemElements[r * COLS + c].classList.add('vanishing');
-          });
-
-          stageScore += calcChainScore(targets.length);
-          recordClearedGems(colorCounts, targets.length);
-
-          setTimeout(() => {
-            targets.forEach(({ r, c }) => {
-              grid[r][c] = null;
-            });
-            applyGravity();
-            consumeBoostTurn();
-            render(true, () => {
-              checkStageOutcome();
-            });
-          }, 180);
         }
+
+        if (targets.length === 0) {
+          render(false);
+          isAnimating = false;
+          return;
+        }
+
+        const gemElements = boardEl.children;
+        targets.forEach(({ r, c }) => {
+          gemElements[r * COLS + c].classList.add('vanishing');
+        });
+
+        stageScore += calcChainScore(targets.length);
+        recordClearedGems(colorCounts, targets.length);
+
+        setTimeout(() => {
+          targets.forEach(({ r, c }) => {
+            grid[r][c] = null;
+          });
+          applyGravity();
+          consumeBoostTurn();
+          render(true, () => {
+            checkStageOutcome();
+          });
+        }, 180);
       });
-    }
-
-    function drawOneCard() {
-      const totalWeight = masterCards.reduce((sum, c) => sum + c.rate, 0);
-      let rand = Math.random() * totalWeight;
-      for (const card of masterCards) {
-        if (rand < card.rate) return card;
-        rand -= card.rate;
-      }
-      return masterCards[0];
-    }
-
-    function executeGacha(times, cost) {
-      if (gachaPt < cost) {
-        alert('ガチャPtが足りません。ステージをクリアしてポイントを貯めてください。');
-        return;
-      }
-      gachaPt -= cost;
-      gachaPtEl.textContent = gachaPt.toLocaleString();
-
-      const resultsEl = document.getElementById('gacha-results');
-      resultsEl.innerHTML = '';
-
-      for (let i = 0; i < times; i++) {
-        const card = drawOneCard();
-        const isNew = !ownedIds.has(card.id);
-        ownedIds.add(card.id);
-
-        const el = document.createElement('div');
-        el.className = `gacha-card ${card.rarity}`;
-        el.innerHTML = `
-          <div style="font-size:10px; font-weight:bold; margin-bottom:4px; color:#e67e22;">
-            ${card.rarity} ${isNew ? '<span style="color:#e74c3c;">NEW</span>' : ''}
-          </div>
-          <div class="gacha-card-img">${createAvatarHTML(card)}</div>
-          <div style="font-size:10px; font-weight:bold;">${card.name}</div>
-        `;
-        resultsEl.appendChild(el);
-      }
-    }
-
-    document.getElementById('open-gacha-btn').addEventListener('click', () => {
-      document.getElementById('gacha-results').innerHTML = '';
-      gachaModalEl.classList.add('open');
-    });
-    document.getElementById('close-gacha-btn').addEventListener('click', () => {
-      gachaModalEl.classList.remove('open');
-    });
-    document.getElementById('pull-1-btn').addEventListener('click', () => executeGacha(1, 1000));
-    document.getElementById('pull-5-btn').addEventListener('click', () => executeGacha(5, 4500));
-    document.getElementById('retry-stage-btn').addEventListener('click', () => {
-      if (!isAnimating) startStage();
-    });
-
-    function createCell(isBomb = false, dropOffset = 0) {
-      return {
-        color: pickGemColor(),
-        isBomb: isBomb,
-        dropOffset: dropOffset
-      };
-    }
-
-    function shuffle(arr) {
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-      }
     }
 
     function initBoard() {
@@ -1185,11 +1500,25 @@
       for (let r = 0; r < ROWS; r++) {
         const row = [];
         for (let c = 0; c < COLS; c++) {
-          row.push(createCell(false, ROWS));
+          row.push({ color: pickGemColor(), isBomb: false, dropOffset: ROWS });
         }
         grid.push(row);
       }
-      render(true);
+      render(true, () => {
+        ensurePlayableBoard();
+      });
+    }
+
+    function updateSelectedUI() {
+      const gemElements = boardEl.children;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const el = gemElements[r * COLS + c];
+          if (!el) continue;
+          const isSel = selected.some(s => s.r === r && s.c === c);
+          el.classList.toggle('selected', isSel);
+        }
+      }
     }
 
     function render(withDropAnimation = false, onDropComplete = null) {
@@ -1254,24 +1583,11 @@
             setTimeout(() => {
               isAnimating = false;
               if (onDropComplete) onDropComplete();
-            }, 300);
+            }, 280);
           });
         });
       } else if (onDropComplete) {
         onDropComplete();
-      }
-    }
-
-    // 盤面を再生成せず、選択中の枠線（.selected）だけを更新する関数
-    function updateSelectedUI() {
-      const gemElements = boardEl.children;
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const el = gemElements[r * COLS + c];
-          if (!el) continue;
-          const isSel = selected.some(s => s.r === r && s.c === c);
-          el.classList.toggle('selected', isSel);
-        }
       }
     }
 
@@ -1340,7 +1656,7 @@
             }
           }
           if (makeBomb) {
-            grid[lastPos.r][lastPos.c] = createCell(true, 0);
+            grid[lastPos.r][lastPos.c] = { color: pickGemColor(), isBomb: true, dropOffset: 0 };
           }
           applyGravity();
           consumeBoostTurn();
@@ -1350,47 +1666,36 @@
         }, 180);
       } else {
         selected = [];
-        render(false);
+        updateSelectedUI();
       }
     }
 
-    // マウス終了
+    function getCellFromClientXY(clientX, clientY) {
+      const rect = boardEl.getBoundingClientRect();
+      const st = getComputedStyle(boardEl);
+      const padL = parseFloat(st.paddingLeft) || 8;
+      const padT = parseFloat(st.paddingTop) || 8;
+      const pitch = getCellPitch();
+      const c = Math.floor((clientX - rect.left - padL) / pitch);
+      const r = Math.floor((clientY - rect.top - padT) / pitch);
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
+      return { r, c };
+    }
+
     window.addEventListener('mouseup', () => {
       if (!isDragging) return;
       isDragging = false;
       commitChain();
     });
 
-    // スマホ・タブレット向けタッチ操作
-    // 指の座標から盤面の行(r)・列(c)を直接計算する関数（elementFromPointを使わない確実版）
-    function getCellFromClientXY(clientX, clientY) {
-      const rect = boardEl.getBoundingClientRect();
-      const styles = getComputedStyle(boardEl);
-      const padLeft = parseFloat(styles.paddingLeft) || 10;
-      const padTop = parseFloat(styles.paddingTop) || 10;
-      const pitch = getCellPitch();
-
-      const x = clientX - rect.left - padLeft;
-      const y = clientY - rect.top - padTop;
-
-      const c = Math.floor(x / pitch);
-      const r = Math.floor(y / pitch);
-
-      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
-      return { r, c };
-    }
-
-    // スマホ・タブレット向けタッチ操作
     boardEl.addEventListener('touchstart', (e) => {
       if (isAnimating || isStageEnded || movesLeft <= 0) return;
       const touch = e.touches[0];
       if (!touch) return;
-
       const pos = getCellFromClientXY(touch.clientX, touch.clientY);
       if (!pos) return;
       const { r, c } = pos;
       if (!grid[r] || !grid[r][c] || grid[r][c].isBomb) return;
-
       e.preventDefault();
       isTouchDragging = true;
       selected = [{ r, c, color: grid[r][c].color }];
@@ -1402,7 +1707,6 @@
       const touch = e.touches[0];
       if (!touch) return;
       e.preventDefault();
-
       const pos = getCellFromClientXY(touch.clientX, touch.clientY);
       if (!pos) return;
       extendChain(pos.r, pos.c);
@@ -1420,7 +1724,6 @@
       commitChain();
     });
 
-
     function detonateBomb(startR, startC) {
       if (isStageEnded || movesLeft <= 0) return;
       isAnimating = true;
@@ -1436,7 +1739,6 @@
           const nr = startR + dr;
           const nc = startC + dc;
           if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
-
           const cell = grid[nr][nc];
           if (cell !== null && !cell.isBomb) {
             targets.push({ r: nr, c: nc });
@@ -1475,14 +1777,12 @@
             remaining.push({ cell: grid[r][c], oldR: r });
           }
         }
-        const missingCount = ROWS - remaining.length;
-
-        for (let i = 0; i < missingCount; i++) {
-          grid[i][c] = createCell(false, missingCount);
+        const missing = ROWS - remaining.length;
+        for (let i = 0; i < missing; i++) {
+          grid[i][c] = { color: pickGemColor(), isBomb: false, dropOffset: missing };
         }
-
         for (let i = 0; i < remaining.length; i++) {
-          const newR = missingCount + i;
+          const newR = missing + i;
           const item = remaining[i];
           item.cell.dropOffset = newR - item.oldR;
           grid[newR][c] = item.cell;
@@ -1490,62 +1790,224 @@
       }
     }
 
-    let tempPickedIds = [];
+    function renderStageSelect() {
+      const gridEl = document.getElementById('stage-grid');
+      gridEl.innerHTML = '';
+      const maxUnlocked = Math.max(1, ...saveData.clearedStageIds.map(id => id + 1));
 
-    document.getElementById('open-deck-btn').addEventListener('click', () => {
-      tempPickedIds = deck.map(m => m.id);
-      renderRosterModal();
-      deckModalEl.classList.add('open');
-    });
+      STAGES.forEach(st => {
+        const isCleared = saveData.clearedStageIds.includes(st.id);
+        const isUnlocked = st.id <= maxUnlocked;
+        const setNum = Math.ceil(st.id / 10);
 
-    document.getElementById('close-deck-btn').addEventListener('click', () => {
-      if (tempPickedIds.length !== DECK_SIZE) {
-        alert(`メンバーを${DECK_SIZE}人選択してください。`);
-        return;
-      }
-      deck = tempPickedIds.map(id => {
-        const base = masterCards.find(m => m.id === id);
-        const existing = deck.find(d => d.id === id);
-        return { ...base, gauge: existing ? existing.gauge : 0 };
-      });
-      deckModalEl.classList.remove('open');
-      renderDeck();
-    });
-
-    function renderRosterModal() {
-      rosterListEl.innerHTML = '';
-      const ownedCards = masterCards.filter(c => ownedIds.has(c.id));
-
-      ownedCards.forEach(m => {
-        const isPicked = tempPickedIds.includes(m.id);
-        const item = document.createElement('div');
-        item.className = 'roster-item' + (isPicked ? ' picked' : '');
-
-        item.innerHTML = `
-          <div class="mini-avatar">${createAvatarHTML(m)}</div>
-          <div style="flex:1;">
-            <strong>[${m.rarity}] ${m.name}</strong>
-            <span style="font-size:11px; color:${isPicked ? '#3498db' : '#aaa'}; font-weight:bold; margin-left:4px;">
-              ${isPicked ? '[編成中]' : ''}
-            </span>
-            <div style="font-size:11px; color:#555; margin-top:2px;">${m.desc}</div>
-          </div>
+        const el = document.createElement('div');
+        el.className = 'stage-card' + (isCleared ? ' cleared' : '') + (!isUnlocked ? ' locked' : '');
+        el.innerHTML = `
+          <div style="font-size:11px; font-weight:bold; color:#3498db;">STAGE ${st.id} (SET ${setNum})</div>
+          <div style="font-size:11px; font-weight:bold; margin:3px 0;">${st.label}</div>
+          <div style="font-size:10px; color:#555;">手数: ${st.moves} ／ ${isCleared ? 'クリア済' : (isUnlocked ? '挑戦可能' : '未解放')}</div>
         `;
-
-        item.addEventListener('click', () => {
-          if (isPicked) {
-            tempPickedIds = tempPickedIds.filter(id => id !== m.id);
-          } else if (tempPickedIds.length < DECK_SIZE) {
-            tempPickedIds.push(m.id);
-          }
-          renderRosterModal();
-        });
-
-        rosterListEl.appendChild(item);
+        if (isUnlocked) {
+          el.addEventListener('click', () => {
+            saveData.selectedStageId = st.id;
+            persistSave();
+            showScreen('puzzle');
+            startStage();
+          });
+        }
+        gridEl.appendChild(el);
       });
     }
 
-    loadDefaultExcel();
+    function renderGachaScreen() {
+      updateHeaderUI();
+      const selectEl = document.getElementById('gacha-pack-select');
+      const packs = [...new Set(masterCards.map(c => c.pack))];
+      const currentVal = selectEl.value || packs[0] || '1a';
+
+      selectEl.innerHTML = '';
+      packs.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = `ガチャ [${p}]`;
+        selectEl.appendChild(opt);
+      });
+      selectEl.value = packs.includes(currentVal) ? currentVal : (packs[0] || '1a');
+    }
+
+    function drawFromPool(pool, srOrAboveOnly = false) {
+      const candidates = srOrAboveOnly
+        ? pool.filter(c => c.rarity === 'SR' || c.rarity === 'SSR')
+        : pool;
+      const list = candidates.length > 0 ? candidates : pool;
+      const totalRate = list.reduce((sum, c) => sum + (Number(c.rate) || 1), 0);
+      let r = Math.random() * totalRate;
+      for (const card of list) {
+        if (r < (Number(card.rate) || 1)) return card;
+        r -= (Number(card.rate) || 1);
+      }
+      return list[0];
+    }
+
+    function runGachaPull(count, stoneCost, guaranteeSrPlus = false) {
+      if (saveData.stones < stoneCost) {
+        alert(`ガチャ石が足りません（必要: ${stoneCost.toLocaleString()}個）。ポイント交換をご利用ください。`);
+        return;
+      }
+      const pack = document.getElementById('gacha-pack-select').value || '1a';
+      const pool = masterCards.filter(c => c.pack === pack);
+      if (pool.length === 0) {
+        alert('対象ガチャのカードデータがありません。');
+        return;
+      }
+
+      saveData.stones -= stoneCost;
+      const resultsEl = document.getElementById('gacha-results');
+      resultsEl.innerHTML = '';
+
+      for (let i = 0; i < count; i++) {
+        const mustSrPlus = guaranteeSrPlus && i === count - 1;
+        const card = drawFromPool(pool, mustSrPlus);
+        const prog = getCardProgress(card.id);
+        const isFirst = prog.pullCount === 0;
+        prog.pullCount += 1;
+
+        let gainedSkillPt = 0;
+        if (!isFirst) {
+          gainedSkillPt = getDuplicationPt(prog.pullCount);
+          prog.skillPt += gainedSkillPt;
+        }
+
+        const el = document.createElement('div');
+        el.className = `gacha-card ${card.rarity}`;
+        el.innerHTML = `
+          <div style="font-size:10px; font-weight:bold; color:#e67e22;">
+            ${card.rarity} ${isFirst ? '<span style="color:#e74c3c;">NEW</span>' : `+${gainedSkillPt}pt`}
+          </div>
+          <div class="gacha-card-img">${createAvatarHTML(card)}</div>
+          <div style="font-size:10px; font-weight:bold;">${card.name}</div>
+          <div style="font-size:9px; color:#555;">所持${prog.pullCount}枚目 / Lv.${getSkillLevel(card)}</div>
+        `;
+        resultsEl.appendChild(el);
+      }
+
+      persistSave();
+      buildActiveDeck();
+    }
+
+    document.getElementById('exchange-stone-btn').addEventListener('click', () => {
+      if (saveData.pt < EXCHANGE_PT_COST) {
+        alert(`ポイントが足りません（必要: ${EXCHANGE_PT_COST}pt）。`);
+        return;
+      }
+      saveData.pt -= EXCHANGE_PT_COST;
+      saveData.stones += STONE_PER_PULL;
+      persistSave();
+      alert(`${EXCHANGE_PT_COST}pt をガチャ石 ${STONE_PER_PULL}個 に交換しました。`);
+    });
+
+    document.getElementById('pull-gacha-1-btn').addEventListener('click', () => {
+      runGachaPull(1, STONE_PER_PULL, false);
+    });
+    document.getElementById('pull-gacha-11-btn').addEventListener('click', () => {
+      runGachaPull(11, STONES_PER_11PULL, true);
+    });
+
+    let tempDeckIds = [];
+
+    function renderDeckAndGrowthScreen() {
+      updateHeaderUI();
+      tempDeckIds = [...saveData.deckIds];
+      const listEl = document.getElementById('deck-roster-list');
+      listEl.innerHTML = '';
+
+      const ownedCards = masterCards.filter(c => (saveData.cards[c.id]?.pullCount || 0) > 0);
+      ownedCards.forEach(card => {
+        const prog = getCardProgress(card.id);
+        const growth = getAlternatingGrowthState(card);
+        const lv = growth.lv;
+        const table = SKILL_EXP_TABLE[card.rarity] || SKILL_EXP_TABLE.R;
+        const nextReq = lv < 10 ? table[lv + 1] : table[10];
+        const isPicked = tempDeckIds.includes(card.id);
+        const info = getLeveledSkillInfo(card);
+
+        const row = document.createElement('div');
+        row.className = 'card-row' + (isPicked ? ' picked' : '');
+        row.innerHTML = `
+          <div class="mini-avatar">${createAvatarHTML(card)}</div>
+          <div style="flex:1; min-width:170px;">
+            <div><strong>[${card.rarity}] ${card.name}</strong> <span style="font-size:11px; color:#d35400; font-weight:bold;">スキルLv.${lv}/10</span></div>
+            <div style="font-size:11px; color:#555;">${info.desc} ／ ゲージ:${growth.currentGauge} (初期${growth.initG}→最終${growth.finalG})</div>
+            <div style="font-size:10px; color:#666;">スキルpt: ${prog.skillPt.toLocaleString()} ${lv < 10 ? `/ 次Lv: ${nextReq.toLocaleString()}pt` : '(MAX)'} (入手${prog.pullCount}回)</div>
+          </div>
+          <div class="item-btn-group">
+            <button class="pick-btn">${isPicked ? '編成中' : '編成'}</button>
+            <button class="use-item-btn" data-pt="50">小+50</button>
+            <button class="use-item-btn" data-pt="100">中+100</button>
+            <button class="use-item-btn" data-pt="200">大+200</button>
+          </div>
+        `;
+
+        row.querySelector('.pick-btn').addEventListener('click', () => {
+          if (tempDeckIds.includes(card.id)) {
+            tempDeckIds = tempDeckIds.filter(id => id !== card.id);
+          } else if (tempDeckIds.length < DECK_SIZE) {
+            tempDeckIds.push(card.id);
+          } else {
+            alert(`デッキ編成は${DECK_SIZE}人までです。`);
+            return;
+          }
+          renderDeckAndGrowthScreen();
+        });
+
+        row.querySelectorAll('.use-item-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const cost = Number(btn.dataset.pt);
+            if (saveData.pt < cost) {
+              alert(`ポイントが足りません（必要: ${cost}pt）。`);
+              return;
+            }
+            saveData.pt -= cost;
+            prog.skillPt += cost;
+            persistSave();
+            renderDeckAndGrowthScreen();
+          });
+        });
+
+        listEl.appendChild(row);
+      });
+    }
+
+    document.getElementById('save-deck-btn').addEventListener('click', () => {
+      if (tempDeckIds.length !== DECK_SIZE) {
+        alert(`メンバーを${DECK_SIZE}人選択してください。`);
+        return;
+      }
+      saveData.deckIds = [...tempDeckIds];
+      persistSave();
+      buildActiveDeck();
+      renderDeck();
+      alert('5人デッキを確定しました。');
+    });
+
+    document.getElementById('retry-stage-btn').addEventListener('click', () => {
+      if (!isAnimating) startStage();
+    });
+
+    document.getElementById('reset-save-btn').addEventListener('click', () => {
+      if (!confirm('セーブデータ（ポイント・ガチャ石・所持カード・ステージ進行）を初期化しますか？')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    });
+
+    async function initApp() {
+      loadSave();
+      await loadExcelIfAvailable();
+      persistSave();
+      startStage();
+    }
+
+    initApp();
   </script>
 </body>
 </html>
