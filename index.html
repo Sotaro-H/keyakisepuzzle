@@ -1362,16 +1362,33 @@
     });
 
     // スマホ・タブレット向けタッチ操作
-boardEl.addEventListener('touchstart', (e) => {
+    // 指の座標から盤面の行(r)・列(c)を直接計算する関数（elementFromPointを使わない確実版）
+    function getCellFromClientXY(clientX, clientY) {
+      const rect = boardEl.getBoundingClientRect();
+      const styles = getComputedStyle(boardEl);
+      const padLeft = parseFloat(styles.paddingLeft) || 10;
+      const padTop = parseFloat(styles.paddingTop) || 10;
+      const pitch = getCellPitch();
+
+      const x = clientX - rect.left - padLeft;
+      const y = clientY - rect.top - padTop;
+
+      const c = Math.floor(x / pitch);
+      const r = Math.floor(y / pitch);
+
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
+      return { r, c };
+    }
+
+    // スマホ・タブレット向けタッチ操作
+    boardEl.addEventListener('touchstart', (e) => {
       if (isAnimating || isStageEnded || movesLeft <= 0) return;
       const touch = e.touches[0];
       if (!touch) return;
-      const target = document.elementFromPoint(touch.clientX, touch.clientY);
-      const gemEl = target ? target.closest('.gem') : null;
-      if (!gemEl) return;
 
-      const r = Number(gemEl.dataset.r);
-      const c = Number(gemEl.dataset.c);
+      const pos = getCellFromClientXY(touch.clientX, touch.clientY);
+      if (!pos) return;
+      const { r, c } = pos;
       if (!grid[r] || !grid[r][c] || grid[r][c].isBomb) return;
 
       e.preventDefault();
@@ -1380,20 +1397,15 @@ boardEl.addEventListener('touchstart', (e) => {
       updateSelectedUI();
     }, { passive: false });
 
-
     boardEl.addEventListener('touchmove', (e) => {
       if (!isTouchDragging || isAnimating || isStageEnded) return;
       const touch = e.touches[0];
       if (!touch) return;
       e.preventDefault();
 
-      const target = document.elementFromPoint(touch.clientX, touch.clientY);
-      const gemEl = target ? target.closest('.gem') : null;
-      if (!gemEl) return;
-
-      const r = Number(gemEl.dataset.r);
-      const c = Number(gemEl.dataset.c);
-      extendChain(r, c);
+      const pos = getCellFromClientXY(touch.clientX, touch.clientY);
+      if (!pos) return;
+      extendChain(pos.r, pos.c);
     }, { passive: false });
 
     window.addEventListener('touchend', () => {
@@ -1401,6 +1413,13 @@ boardEl.addEventListener('touchstart', (e) => {
       isTouchDragging = false;
       commitChain();
     });
+
+    window.addEventListener('touchcancel', () => {
+      if (!isTouchDragging) return;
+      isTouchDragging = false;
+      commitChain();
+    });
+
 
     function detonateBomb(startR, startC) {
       if (isStageEnded || movesLeft <= 0) return;
