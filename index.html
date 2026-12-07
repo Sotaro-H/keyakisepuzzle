@@ -501,7 +501,7 @@
       cursor: not-allowed;
     }
 
-    /* ガチャ結果＆星レアリティ演出 */
+    /* ガチャ結果＆星レアリティ演出（1〜4） */
     #gacha-results {
       display: flex;
       flex-wrap: wrap;
@@ -533,14 +533,19 @@
       box-shadow: 0 0 10px rgba(155, 89, 182, 0.35);
     }
     .gacha-card.star3 {
+      border: 2.5px solid #e67e22;
+      background: linear-gradient(180deg, #fffdf4 0%, #fff3d1 100%);
+      box-shadow: 0 0 12px rgba(230, 126, 34, 0.6);
+    }
+    .gacha-card.star4 {
       border: 3px solid #f39c12;
       background: linear-gradient(180deg, #fffdf2 0%, #fff0c2 55%, #ffe082 100%);
-      box-shadow: 0 0 16px rgba(243, 156, 18, 0.85), 0 0 6px rgba(231, 76, 60, 0.5);
-      animation: cardPop 0.35s ease-out both, star3Glow 1.4s ease-in-out infinite;
+      box-shadow: 0 0 18px rgba(243, 156, 18, 0.9), 0 0 8px rgba(231, 76, 60, 0.55);
+      animation: cardPop 0.35s ease-out both, star4Glow 1.3s ease-in-out infinite;
     }
-    @keyframes star3Glow {
+    @keyframes star4Glow {
       0%, 100% { box-shadow: 0 0 14px rgba(243, 156, 18, 0.8), 0 0 4px rgba(231, 76, 60, 0.4); }
-      50% { box-shadow: 0 0 22px rgba(241, 196, 15, 1), 0 0 10px rgba(231, 76, 60, 0.75); }
+      50% { box-shadow: 0 0 24px rgba(241, 196, 15, 1), 0 0 12px rgba(231, 76, 60, 0.8); }
     }
     .rarity-banner {
       font-size: 10px;
@@ -548,7 +553,7 @@
       border-radius: 6px;
       padding: 2px 4px;
       margin-bottom: 4px;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
     }
     .rarity-banner.star1 {
       background: #e1f0fa;
@@ -559,6 +564,10 @@
       color: #fff;
     }
     .rarity-banner.star3 {
+      background: linear-gradient(90deg, #e67e22, #f5b041);
+      color: #fff;
+    }
+    .rarity-banner.star4 {
       background: linear-gradient(90deg, #e74c3c, #f39c12, #f1c40f);
       color: #fff;
       text-shadow: 0 1px 2px rgba(0,0,0,0.45);
@@ -579,8 +588,8 @@
       object-fit: cover;
     }
 
-    /* ★★★ 初ゲット特別演出オーバーレイ */
-    #star3-first-overlay {
+    /* 最高レア初ゲット特別演出オーバーレイ */
+    #top-star-first-overlay {
       display: none;
       position: fixed;
       inset: 0;
@@ -594,15 +603,15 @@
       color: #fff;
       cursor: pointer;
     }
-    #star3-first-overlay.active {
+    #top-star-first-overlay.active {
       display: flex;
-      animation: star3OverlayIn 0.35s ease-out;
+      animation: topStarOverlayIn 0.35s ease-out;
     }
-    @keyframes star3OverlayIn {
+    @keyframes topStarOverlayIn {
       0% { opacity: 0; }
       100% { opacity: 1; }
     }
-    .star3-spotlight-box {
+    .top-star-spotlight-box {
       background: linear-gradient(145deg, #2b1d0e 0%, #4a2c0a 50%, #2b1d0e 100%);
       border: 3px solid #ffd54f;
       border-radius: 18px;
@@ -610,13 +619,13 @@
       max-width: 340px;
       width: 92%;
       box-shadow: 0 0 32px rgba(255, 213, 79, 0.9), 0 0 14px rgba(231, 76, 60, 0.7);
-      animation: star3BoxPop 0.45s cubic-bezier(0.2, 1.25, 0.4, 1);
+      animation: topStarBoxPop 0.45s cubic-bezier(0.2, 1.25, 0.4, 1);
     }
-    @keyframes star3BoxPop {
+    @keyframes topStarBoxPop {
       0% { transform: scale(0.6); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
     }
-    .star3-special-tag {
+    .top-star-special-tag {
       display: inline-block;
       background: linear-gradient(90deg, #ff5252, #ffab40, #ffd740);
       color: #1a1205;
@@ -627,7 +636,7 @@
       margin-bottom: 10px;
       letter-spacing: 0.8px;
     }
-    #star3-special-img {
+    #top-star-special-img {
       width: 124px;
       height: 124px;
       margin: 0 auto 12px;
@@ -636,7 +645,7 @@
       border: 3px solid #ffe082;
       box-shadow: 0 0 18px rgba(255, 224, 130, 0.8);
     }
-    #star3-special-img img {
+    #top-star-special-img img {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -690,13 +699,13 @@
 
   <div class="game-brand-header">櫻の芽吹き</div>
 
-  <!-- ★★★ 初ゲット特別演出オーバーレイ -->
-  <div id="star3-first-overlay">
-    <div class="star3-spotlight-box">
-      <div class="star3-special-tag">★★★ 初ゲット ★★★</div>
-      <div id="star3-special-img"></div>
-      <div id="star3-special-name" style="font-size:17px; font-weight:bold; margin-bottom:6px;"></div>
-      <div id="star3-special-skill" style="font-size:12px; color:#ffe082; margin-bottom:10px;"></div>
+  <!-- 最高レア初ゲット特別演出オーバーレイ -->
+  <div id="top-star-first-overlay">
+    <div class="top-star-spotlight-box">
+      <div id="top-star-badge" class="top-star-special-tag">★★★★ 初ゲット</div>
+      <div id="top-star-special-img"></div>
+      <div id="top-star-special-name" style="font-size:17px; font-weight:bold; margin-bottom:6px;"></div>
+      <div id="top-star-special-skill" style="font-size:12px; color:#ffe082; margin-bottom:10px;"></div>
       <div style="font-size:10px; color:#ddd;">タップで結果一覧へ</div>
     </div>
   </div>
@@ -788,7 +797,7 @@
       <div style="background:#f8f9fa; border-radius:8px; padding:10px; margin-bottom:10px; font-size:12px; line-height:1.6;">
         <div><strong>所持Pt:</strong> <span id="gacha-pt-val">0</span> pt</div>
         <div><strong>料金:</strong> 1回 = 150pt ／ 11連 = 1,500pt（<strong>★★ 以上1枚確定</strong>）</div>
-        <div><strong>ダブり仕様:</strong> 入手回数に応じたスキルptに自動変換され、同キャラのスキルpt口座に自動加算されます。</div>
+        <div><strong>レアリティ:</strong> ★ 〜 ★★★★（4段階） ／ <strong>ダブり:</strong> スキルptに自動変換・合算</div>
       </div>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:10px;">
@@ -808,15 +817,15 @@
         <button id="save-deck-btn" type="button" class="primary">この5人で編成確定</button>
       </div>
       <div style="font-size:11px; color:#555; margin-bottom:10px; line-height:1.5;">
-        ・キャラLv上限：<strong>★★★ Lv.40 / ★★ Lv.35 / ★ Lv.30</strong>（ステージクリア経験値＋Pt投入で上昇し、編成パラメータ合計が高いほどスコアアップ）。<br>
-        ・スキルLv上限：<strong>Lv.10</strong>（ダブりpt＋Pt投入で上昇。効果上昇とゲージ短縮が交互に進み、周囲消去は3×3→4×4→5×5へ拡大）。
+        ・キャラLv上限：<strong>★★★★ Lv.45 / ★★★ Lv.40 / ★★ Lv.35 / ★ Lv.30</strong>（クリア経験値＋Pt投入で上昇し、編成パラメータ合計が高いほどスコアアップ）。<br>
+        ・スキルLv上限：<strong>Lv.10</strong>（ダブりpt＋Pt投入で上昇。効果上昇とゲージ短縮が交互に進み、<code>none</code>はスキルなし）。
       </div>
       <div id="deck-roster-list"></div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = 'sakura_no_mebuki_save_v4';
+    const STORAGE_KEY = 'sakura_no_mebuki_save_v5';
     const DECK_SIZE = 5;
     const ROWS = 9;
     const COLS = 9;
@@ -859,29 +868,41 @@
       chargeOtherSkills: 'チャージ'
     };
 
+    // 星レアリティ正規化（★ 〜 ★★★★ の1〜4）
     function normalizeStar(val) {
       const raw = String(val || '').trim();
-      if (raw === '★★★' || raw === '3' || raw.toUpperCase() === 'SSR') return '★★★';
-      if (raw === '★★'  || raw === '2' || raw.toUpperCase() === 'SR')  return '★★';
+      const upper = raw.toUpperCase();
+      if (raw === '★★★★' || raw === '4' || upper === 'UR' || upper === 'SSR+') return '★★★★';
+      if (raw === '★★★'  || raw === '3' || upper === 'SSR') return '★★★';
+      if (raw === '★★'   || raw === '2' || upper === 'SR')  return '★★';
       return '★';
     }
 
     function getStarCode(star) {
-      if (star === '★★★') return 'star3';
-      if (star === '★★')  return 'star2';
+      if (star === '★★★★') return 'star4';
+      if (star === '★★★')  return 'star3';
+      if (star === '★★')   return 'star2';
       return 'star1';
     }
 
     function getStarNumeric(star) {
-      if (star === '★★★') return 3;
-      if (star === '★★')  return 2;
+      if (star === '★★★★') return 4;
+      if (star === '★★★')  return 3;
+      if (star === '★★')   return 2;
       return 1;
     }
 
+    function isNoSkillType(skillType) {
+      const t = String(skillType || '').trim().toLowerCase();
+      return !t || t === 'none' || t === 'なし' || t === 'スキルなし';
+    }
+
+    // キャラレベル上限: ★★★★ 45 / ★★★ 40 / ★★ 35 / ★ 30
     function getMaxCharLevel(rarity, customMaxLv = null) {
       if (customMaxLv && Number(customMaxLv) > 0) return Number(customMaxLv);
-      if (rarity === '★★★') return 40;
-      if (rarity === '★★')  return 35;
+      if (rarity === '★★★★') return 45;
+      if (rarity === '★★★')  return 40;
+      if (rarity === '★★')   return 35;
       return 30;
     }
 
@@ -907,24 +928,27 @@
     }
 
     const CHAR_EXP_TABLES = {
-      '★★★': buildCharExpTable(40, 25000),
-      '★★':  buildCharExpTable(35, 16000),
-      '★':   buildCharExpTable(30, 9000)
+      '★★★★': buildCharExpTable(45, 38000),
+      '★★★':  buildCharExpTable(40, 25000),
+      '★★':   buildCharExpTable(35, 16000),
+      '★':    buildCharExpTable(30, 9000)
     };
 
     function getCharExpTable(card) {
       const maxLv = getMaxCharLevel(card.rarity, card.maxLv);
-      if (maxLv === 40 && card.rarity === '★★★') return CHAR_EXP_TABLES['★★★'];
-      if (maxLv === 35 && card.rarity === '★★')  return CHAR_EXP_TABLES['★★'];
-      if (maxLv === 30 && card.rarity === '★')   return CHAR_EXP_TABLES['★'];
-      const baseMax = card.rarity === '★★★' ? 25000 : (card.rarity === '★★' ? 16000 : 9000);
+      if (CHAR_EXP_TABLES[card.rarity] && maxLv === getMaxCharLevel(card.rarity)) {
+        return CHAR_EXP_TABLES[card.rarity];
+      }
+      const baseMax = card.rarity === '★★★★' ? 38000 : (card.rarity === '★★★' ? 25000 : (card.rarity === '★★' ? 16000 : 9000));
       return buildCharExpTable(maxLv, baseMax);
     }
 
+    // スキルLv1〜Lv10 総必要スキルpt
     const SKILL_EXP_TABLE = {
-      '★★★': [0, 0, 450, 1000, 1650, 2450, 3450, 4650, 6100, 7900, 10000],
-      '★★':  [0, 0, 300, 650,  1100, 1650, 2350, 3200, 4250, 5500, 7000],
-      '★':   [0, 0, 200, 400,  650,  950,  1350, 1850, 2450, 3150, 4000]
+      '★★★★': [0, 0, 600, 1300, 2150, 3200, 4500, 6050, 7950, 10250, 13000],
+      '★★★':  [0, 0, 450, 1000, 1650, 2450, 3450, 4650, 6100, 7900,  10000],
+      '★★':   [0, 0, 300, 650,  1100, 1650, 2350, 3200, 4250, 5500,  7000],
+      '★':    [0, 0, 200, 400,  650,  950,  1350, 1850, 2450, 3150,  4000]
     };
 
     function getDuplicationPt(pullCount) {
@@ -943,7 +967,7 @@
         id: 1, moves: 16, type: 'score', target: 6000, label: 'スコア 6,000 到達',
         subMissions: [
           { key: 'm1', text: 'スコア 8,500 以上でクリア', check: (ctx) => ctx.finalScore >= 8500 },
-          { key: 'm2', text: '編成レアリティ合計 7 以下', check: (ctx) => ctx.deckStarSum <= 7 },
+          { key: 'm2', text: '編成レアリティ合計 8 以下', check: (ctx) => ctx.deckStarSum <= 8 },
           { key: 'm3', text: '残り手数 3 以上でクリア', check: (ctx) => ctx.movesLeft >= 3 }
         ]
       },
@@ -951,7 +975,7 @@
         id: 2, moves: 18, type: 'color', color: COLOR_MAP.pink, target: 28, label: 'サクラピンク玉を 28個 消去',
         subMissions: [
           { key: 'm1', text: 'スコア 10,000 以上でクリア', check: (ctx) => ctx.finalScore >= 10000 },
-          { key: 'm2', text: '編成レアリティ合計 8 以下', check: (ctx) => ctx.deckStarSum <= 8 },
+          { key: 'm2', text: '編成レアリティ合計 9 以下', check: (ctx) => ctx.deckStarSum <= 9 },
           { key: 'm3', text: '編成に「谷口」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('谷口')) }
         ]
       },
@@ -959,7 +983,7 @@
         id: 3, moves: 18, type: 'color', color: COLOR_MAP.green, target: 30, label: '緑玉を 30個 消去',
         subMissions: [
           { key: 'm1', text: 'スコア 11,000 以上でクリア', check: (ctx) => ctx.finalScore >= 11000 },
-          { key: 'm2', text: '編成レアリティ合計 8 以下', check: (ctx) => ctx.deckStarSum <= 8 },
+          { key: 'm2', text: '編成レアリティ合計 9 以下', check: (ctx) => ctx.deckStarSum <= 9 },
           { key: 'm3', text: '編成に「山﨑」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('山﨑')) }
         ]
       },
@@ -967,7 +991,7 @@
         id: 4, moves: 20, type: 'totalGems', target: 90, label: 'パズル玉を合計 90個 消去',
         subMissions: [
           { key: 'm1', text: 'スコア 12,500 以上でクリア', check: (ctx) => ctx.finalScore >= 12500 },
-          { key: 'm2', text: '編成レアリティ合計 9 以下', check: (ctx) => ctx.deckStarSum <= 9 },
+          { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
       },
@@ -975,7 +999,7 @@
         id: 5, moves: 18, type: 'color', color: COLOR_MAP.blue, target: 32, label: '青玉を 32個 消去',
         subMissions: [
           { key: 'm1', text: 'スコア 13,000 以上でクリア', check: (ctx) => ctx.finalScore >= 13000 },
-          { key: 'm2', text: '編成レアリティ合計 9 以下', check: (ctx) => ctx.deckStarSum <= 9 },
+          { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '編成に「山川」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('山川')) }
         ]
       },
@@ -983,7 +1007,7 @@
         id: 6, moves: 20, type: 'score', target: 11000, label: 'スコア 11,000 到達',
         subMissions: [
           { key: 'm1', text: 'スコア 15,000 以上でクリア', check: (ctx) => ctx.finalScore >= 15000 },
-          { key: 'm2', text: '編成レアリティ合計 9 以下', check: (ctx) => ctx.deckStarSum <= 9 },
+          { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '残り手数 3 以上でクリア', check: (ctx) => ctx.movesLeft >= 3 }
         ]
       },
@@ -991,7 +1015,7 @@
         id: 7, moves: 20, type: 'color', color: COLOR_MAP.red, target: 34, label: '赤玉を 34個 消去',
         subMissions: [
           { key: 'm1', text: 'スコア 16,000 以上でクリア', check: (ctx) => ctx.finalScore >= 16000 },
-          { key: 'm2', text: '編成レアリティ合計 9 以下', check: (ctx) => ctx.deckStarSum <= 9 },
+          { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '編成に「森田」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('森田')) }
         ]
       },
@@ -999,7 +1023,7 @@
         id: 8, moves: 22, type: 'totalGems', target: 115, label: 'パズル玉を合計 115個 消去',
         subMissions: [
           { key: 'm1', text: 'スコア 17,500 以上でクリア', check: (ctx) => ctx.finalScore >= 17500 },
-          { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
+          { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
       },
@@ -1007,7 +1031,7 @@
         id: 9, moves: 20, type: 'color', color: COLOR_MAP.yellow, target: 36, label: '黄玉を 36個 消去',
         subMissions: [
           { key: 'm1', text: 'スコア 18,500 以上でクリア', check: (ctx) => ctx.finalScore >= 18500 },
-          { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
+          { key: 'm2', text: '編成レアリティ合計 12 以下', check: (ctx) => ctx.deckStarSum <= 12 },
           { key: 'm3', text: '編成に「守屋」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('守屋')) }
         ]
       },
@@ -1015,7 +1039,7 @@
         id: 10, moves: 22, type: 'score', target: 16000, label: 'スコア 16,000 到達',
         subMissions: [
           { key: 'm1', text: 'スコア 22,000 以上でクリア', check: (ctx) => ctx.finalScore >= 22000 },
-          { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
+          { key: 'm2', text: '編成レアリティ合計 12 以下', check: (ctx) => ctx.deckStarSum <= 12 },
           { key: 'm3', text: '残り手数 3 以上でクリア', check: (ctx) => ctx.movesLeft >= 3 }
         ]
       },
@@ -1023,7 +1047,7 @@
         id: 11, moves: 20, type: 'score', target: 18000, label: 'スコア 18,000 到達',
         subMissions: [
           { key: 'm1', text: 'スコア 24,000 以上でクリア', check: (ctx) => ctx.finalScore >= 24000 },
-          { key: 'm2', text: '編成レアリティ合計 9 以下', check: (ctx) => ctx.deckStarSum <= 9 },
+          { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '残り手数 3 以上でクリア', check: (ctx) => ctx.movesLeft >= 3 }
         ]
       },
@@ -1031,7 +1055,7 @@
         id: 12, moves: 20, type: 'color', color: COLOR_MAP.pink, target: 40, label: 'サクラピンク玉を 40個 消去',
         subMissions: [
           { key: 'm1', text: 'スコア 25,000 以上でクリア', check: (ctx) => ctx.finalScore >= 25000 },
-          { key: 'm2', text: '編成レアリティ合計 9 以下', check: (ctx) => ctx.deckStarSum <= 9 },
+          { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '編成に「谷口」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('谷口')) }
         ]
       },
@@ -1039,7 +1063,7 @@
         id: 13, moves: 22, type: 'totalGems', target: 135, label: 'パズル玉を合計 135個 消去',
         subMissions: [
           { key: 'm1', text: 'スコア 26,000 以上でクリア', check: (ctx) => ctx.finalScore >= 26000 },
-          { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
+          { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
       },
@@ -1047,7 +1071,7 @@
         id: 14, moves: 20, type: 'color', color: COLOR_MAP.green, target: 42, label: '緑玉を 42個 消去',
         subMissions: [
           { key: 'm1', text: 'スコア 27,000 以上でクリア', check: (ctx) => ctx.finalScore >= 27000 },
-          { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
+          { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '編成に「山﨑」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('山﨑')) }
         ]
       },
@@ -1055,7 +1079,7 @@
         id: 15, moves: 22, type: 'score', target: 22000, label: 'スコア 22,000 到達',
         subMissions: [
           { key: 'm1', text: 'スコア 29,000 以上でクリア', check: (ctx) => ctx.finalScore >= 29000 },
-          { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
+          { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '残り手数 3 以上でクリア', check: (ctx) => ctx.movesLeft >= 3 }
         ]
       },
@@ -1063,7 +1087,7 @@
         id: 16, moves: 22, type: 'color', color: COLOR_MAP.blue, target: 44, label: '青玉を 44個 消去',
         subMissions: [
           { key: 'm1', text: 'スコア 30,000 以上でクリア', check: (ctx) => ctx.finalScore >= 30000 },
-          { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
+          { key: 'm2', text: '編成レアリティ合計 12 以下', check: (ctx) => ctx.deckStarSum <= 12 },
           { key: 'm3', text: '編成に「山川」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('山川')) }
         ]
       },
@@ -1071,7 +1095,7 @@
         id: 17, moves: 22, type: 'totalGems', target: 155, label: 'パズル玉を合計 155個 消去',
         subMissions: [
           { key: 'm1', text: 'スコア 31,000 以上でクリア', check: (ctx) => ctx.finalScore >= 31000 },
-          { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
+          { key: 'm2', text: '編成レアリティ合計 12 以下', check: (ctx) => ctx.deckStarSum <= 12 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
       },
@@ -1079,7 +1103,7 @@
         id: 18, moves: 22, type: 'color', color: COLOR_MAP.red, target: 46, label: '赤玉を 46個 消去',
         subMissions: [
           { key: 'm1', text: 'スコア 32,000 以上でクリア', check: (ctx) => ctx.finalScore >= 32000 },
-          { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
+          { key: 'm2', text: '編成レアリティ合計 13 以下', check: (ctx) => ctx.deckStarSum <= 13 },
           { key: 'm3', text: '編成に「森田」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('森田')) }
         ]
       },
@@ -1087,7 +1111,7 @@
         id: 19, moves: 24, type: 'color', color: COLOR_MAP.yellow, target: 48, label: '黄玉を 48個 消去',
         subMissions: [
           { key: 'm1', text: 'スコア 34,000 以上でクリア', check: (ctx) => ctx.finalScore >= 34000 },
-          { key: 'm2', text: '編成レアリティ合計 12 以下', check: (ctx) => ctx.deckStarSum <= 12 },
+          { key: 'm2', text: '編成レアリティ合計 13 以下', check: (ctx) => ctx.deckStarSum <= 13 },
           { key: 'm3', text: '編成に「守屋」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('守屋')) }
         ]
       },
@@ -1095,7 +1119,7 @@
         id: 20, moves: 25, type: 'score', target: 30000, label: 'スコア 30,000 到達',
         subMissions: [
           { key: 'm1', text: 'スコア 40,000 以上でクリア', check: (ctx) => ctx.finalScore >= 40000 },
-          { key: 'm2', text: '編成レアリティ合計 12 以下', check: (ctx) => ctx.deckStarSum <= 12 },
+          { key: 'm2', text: '編成レアリティ合計 14 以下', check: (ctx) => ctx.deckStarSum <= 14 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
       }
@@ -1122,21 +1146,21 @@
     }
 
     let masterCards = [
-      { pack: '1a', id: '1101', name: '［愛MUSTBE］谷口愛季', short: 'MB谷口', rarity: '★★★', rate: 1, color: COLOR_MAP.pink,   imageUrl: './images/1a_ssr_taniguchi.jpg', skillIconUrl: '', initGauge: 16, minGauge: 12, skillType: 'clearCols',       skillParam: '2', baseParam: 140, maxLv: 40 },
-      { pack: '1a', id: '1102', name: '［愛MUSTBE］山川宇衣', short: 'MB山川', rarity: '★★★', rate: 1, color: COLOR_MAP.blue,   imageUrl: './images/1a_ssr_yamakawa.jpg',  skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'convert',           skillParam: 'blue,8', baseParam: 135, maxLv: 40 },
-      { pack: '1a', id: '1103', name: '［愛MUSTBE］山﨑天',   short: 'MB山﨑', rarity: '★★★', rate: 1, color: COLOR_MAP.green,  imageUrl: './images/1a_ssr_yamasaki.jpg',  skillIconUrl: '', initGauge: 18, minGauge: 14, skillType: 'spawnBomb',         skillParam: '', baseParam: 145, maxLv: 40 },
-      { pack: '1a', id: '1104', name: '［愛MUSTBE］森田ひかる', short: 'MB森田', rarity: '★★★', rate: 1, color: COLOR_MAP.red,    imageUrl: './images/1a_ssr_morita.jpg',    skillIconUrl: '', initGauge: 18, minGauge: 14, skillType: 'boostDrop',         skillParam: 'red,4', baseParam: 140, maxLv: 40 },
-      { pack: '1a', id: '1105', name: '［愛MUSTBE］守屋麗奈', short: 'MB守屋', rarity: '★★★', rate: 1, color: COLOR_MAP.yellow, imageUrl: './images/1a_ssr_moriya.jpg',    skillIconUrl: '', initGauge: 15, minGauge: 11, skillType: 'clearColor',        skillParam: 'yellow', baseParam: 140, maxLv: 40 },
-      { pack: '1a', id: '1106', name: '[★★]谷口愛季',         short: '★2谷口', rarity: '★★',  rate: 3, color: COLOR_MAP.pink,   imageUrl: '',                              skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'clearRows',         skillParam: '1', baseParam: 115, maxLv: 35 },
-      { pack: '1a', id: '1107', name: '[★★]山川宇衣',         short: '★2山川', rarity: '★★',  rate: 3, color: COLOR_MAP.blue,   imageUrl: '',                              skillIconUrl: '', initGauge: 13, minGauge: 9,  skillType: 'chargeOtherSkills', skillParam: '4', baseParam: 110, maxLv: 35 },
-      { pack: '1a', id: '1108', name: '[★★]山﨑天',           short: '★2山﨑', rarity: '★★',  rate: 3, color: COLOR_MAP.green,  imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'shuffleBoard',      skillParam: '', baseParam: 110, maxLv: 35 },
-      { pack: '1a', id: '1109', name: '[★★]森田ひかる',       short: '★2森田', rarity: '★★',  rate: 3, color: COLOR_MAP.red,    imageUrl: '',                              skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'clearCols',         skillParam: '1', baseParam: 115, maxLv: 35 },
-      { pack: '1a', id: '1110', name: '[★★]守屋麗奈',         short: '★2守屋', rarity: '★★',  rate: 3, color: COLOR_MAP.yellow, imageUrl: '',                              skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'convert',           skillParam: 'yellow,5', baseParam: 115, maxLv: 35 },
-      { pack: '1a', id: '1111', name: '[★]谷口愛季',          short: '★1谷口', rarity: '★',   rate: 8, color: COLOR_MAP.pink,   imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'convert',           skillParam: 'pink,4', baseParam: 90, maxLv: 30 },
-      { pack: '1a', id: '1112', name: '[★]山川宇衣',          short: '★1山川', rarity: '★',   rate: 8, color: COLOR_MAP.blue,   imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'clearCols',         skillParam: '1', baseParam: 90, maxLv: 30 },
-      { pack: '1a', id: '1113', name: '[★]山﨑天',            short: '★1山﨑', rarity: '★',   rate: 8, color: COLOR_MAP.green,  imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'clearRows',         skillParam: '1', baseParam: 90, maxLv: 30 },
-      { pack: '1a', id: '1114', name: '[★]森田ひかる',        short: '★1森田', rarity: '★',   rate: 8, color: COLOR_MAP.red,    imageUrl: '',                              skillIconUrl: '', initGauge: 13, minGauge: 9,  skillType: 'spawnBomb',         skillParam: '', baseParam: 95, maxLv: 30 },
-      { pack: '1a', id: '1115', name: '[★]守屋麗奈',          short: '★1守屋', rarity: '★',   rate: 8, color: COLOR_MAP.yellow, imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'chargeOtherSkills', skillParam: '3', baseParam: 90, maxLv: 30 }
+      { pack: '1a', id: '1101', name: '［愛MUSTBE］谷口愛季', short: 'MB谷口', rarity: '★★★★', rate: 1, color: COLOR_MAP.pink,   imageUrl: './images/1a_ssr_taniguchi.jpg', skillIconUrl: '', initGauge: 16, minGauge: 12, skillType: 'clearCols',       skillParam: '2', baseParam: 155, maxLv: 45 },
+      { pack: '1a', id: '1102', name: '［愛MUSTBE］山川宇衣', short: 'MB山川', rarity: '★★★',  rate: 2, color: COLOR_MAP.blue,   imageUrl: './images/1a_ssr_yamakawa.jpg',  skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'convert',           skillParam: 'blue,8', baseParam: 135, maxLv: 40 },
+      { pack: '1a', id: '1103', name: '［愛MUSTBE］山﨑天',   short: 'MB山﨑', rarity: '★★★',  rate: 2, color: COLOR_MAP.green,  imageUrl: './images/1a_ssr_yamasaki.jpg',  skillIconUrl: '', initGauge: 18, minGauge: 14, skillType: 'spawnBomb',         skillParam: '3', baseParam: 145, maxLv: 40 },
+      { pack: '1a', id: '1104', name: '［愛MUSTBE］森田ひかる', short: 'MB森田', rarity: '★★★',  rate: 2, color: COLOR_MAP.red,    imageUrl: './images/1a_ssr_morita.jpg',    skillIconUrl: '', initGauge: 18, minGauge: 14, skillType: 'boostDrop',         skillParam: 'red,4', baseParam: 140, maxLv: 40 },
+      { pack: '1a', id: '1105', name: '［愛MUSTBE］守屋麗奈', short: 'MB守屋', rarity: '★★★',  rate: 2, color: COLOR_MAP.yellow, imageUrl: './images/1a_ssr_moriya.jpg',    skillIconUrl: '', initGauge: 15, minGauge: 11, skillType: 'clearColor',        skillParam: 'yellow', baseParam: 140, maxLv: 40 },
+      { pack: '1a', id: '1106', name: '[★★]谷口愛季',         short: '★2谷口', rarity: '★★',   rate: 4, color: COLOR_MAP.pink,   imageUrl: '',                              skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'clearRows',         skillParam: '1', baseParam: 115, maxLv: 35 },
+      { pack: '1a', id: '1107', name: '[★★]山川宇衣',         short: '★2山川', rarity: '★★',   rate: 4, color: COLOR_MAP.blue,   imageUrl: '',                              skillIconUrl: '', initGauge: 13, minGauge: 9,  skillType: 'chargeOtherSkills', skillParam: '4', baseParam: 110, maxLv: 35 },
+      { pack: '1a', id: '1108', name: '[★★]山﨑天',           short: '★2山﨑', rarity: '★★',   rate: 4, color: COLOR_MAP.green,  imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'shuffleBoard',      skillParam: '', baseParam: 110, maxLv: 35 },
+      { pack: '1a', id: '1109', name: '[★★]森田ひかる',       short: '★2森田', rarity: '★★',   rate: 4, color: COLOR_MAP.red,    imageUrl: '',                              skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'clearCols',         skillParam: '1', baseParam: 115, maxLv: 35 },
+      { pack: '1a', id: '1110', name: '[★★]守屋麗奈',         short: '★2守屋', rarity: '★★',   rate: 4, color: COLOR_MAP.yellow, imageUrl: '',                              skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'convert',           skillParam: 'yellow,5', baseParam: 115, maxLv: 35 },
+      { pack: '1a', id: '1111', name: '[★]谷口愛季',          short: '★1谷口', rarity: '★',    rate: 8, color: COLOR_MAP.pink,   imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'convert',           skillParam: 'pink,4', baseParam: 90, maxLv: 30 },
+      { pack: '1a', id: '1112', name: '[★]山川宇衣',          short: '★1山川', rarity: '★',    rate: 8, color: COLOR_MAP.blue,   imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'clearCols',         skillParam: '1', baseParam: 90, maxLv: 30 },
+      { pack: '1a', id: '1113', name: '[★]山﨑天',            short: '★1山﨑', rarity: '★',    rate: 8, color: COLOR_MAP.green,  imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'clearRows',         skillParam: '1', baseParam: 90, maxLv: 30 },
+      { pack: '1a', id: '1114', name: '[★]森田ひかる',        short: '★1森田', rarity: '★',    rate: 8, color: COLOR_MAP.red,    imageUrl: '',                              skillIconUrl: '', initGauge: 13, minGauge: 9,  skillType: 'spawnBomb',         skillParam: '3', baseParam: 95, maxLv: 30 },
+      { pack: '1a', id: '1115', name: '[★]守屋麗奈',          short: '★1守屋', rarity: '★',    rate: 8, color: COLOR_MAP.yellow, imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'none',              skillParam: '', baseParam: 115, maxLv: 30 }
     ];
 
     let saveData = {
@@ -1222,7 +1246,8 @@
     function getCharParam(card) {
       const charLv = getCharLevel(card);
       const maxLv = getMaxCharLevel(card.rarity, card.maxLv);
-      const base = Number(card.baseParam) || (card.rarity === '★★★' ? 130 : (card.rarity === '★★' ? 110 : 90));
+      const defaultBase = card.rarity === '★★★★' ? 150 : (card.rarity === '★★★' ? 130 : (card.rarity === '★★' ? 110 : 90));
+      const base = Number(card.baseParam) || defaultBase;
       const stepPerLv = getStarNumeric(card.rarity) * 15;
       const param = base + (charLv - 1) * stepPerLv;
       return { charLv, maxLv, param };
@@ -1259,8 +1284,8 @@
         };
       }
 
-      const perfStep = lv >= 2 ? Math.ceil(lv / 2) : 0; // Lv2->1, Lv3->1, Lv4->2 ... Lv10->5
-      const shortStep = lv >= 3 ? Math.floor((lv - 1) / 2) : 0; // Lv3->1, Lv5->2, Lv7->3, Lv9->4
+      const perfStep = lv >= 2 ? Math.ceil(lv / 2) : 0;
+      const shortStep = lv >= 3 ? Math.floor((lv - 1) / 2) : 0;
       const totalDiff = Math.max(0, initG - finalG);
       const reduced = Math.round(totalDiff * (shortStep / 4));
       const currentGauge = Math.max(finalG, initG - reduced);
@@ -1273,6 +1298,10 @@
     }
 
     function getLeveledSkillInfo(card) {
+      if (isNoSkillType(card.skillType)) {
+        return { desc: 'スキルなし', isSpecial: false };
+      }
+
       const state = getSkillGrowthState(card);
       const { perfStep } = state;
       const params = String(card.skillParam || '').split(',').map(s => s.trim());
@@ -1292,19 +1321,15 @@
         const label = COLOR_LABEL_MAP[col] || '指定色';
         return { desc: `${label}全消去`, targetColor: col, isSpecial: false };
       }
-      // spawnBomb（周囲消去）：Lv.1=3×3 → Lv.2〜3=4×4 → Lv.4〜10=5×5
       if (card.skillType === 'spawnBomb') {
-        const rawSize = parseInt(String(card.skillParam || '').trim(), 10);
+        const rawSize = parseInt(params[0] || '', 10);
         const baseSize = Number.isFinite(rawSize) && rawSize >= 3 ? Math.min(9, rawSize) : 3;
         const areaSize = Math.min(9, baseSize + perfStep);
-
         const minOffset = -Math.floor((areaSize - 1) / 2);
         const maxOffset = Math.ceil((areaSize - 1) / 2);
         const areaText = `${areaSize}×${areaSize}`;
-
         return { desc: `周囲${areaText}消去`, areaSize, minOffset, maxOffset, areaText, isSpecial: true };
       }
-
       if (card.skillType === 'convert') {
         const col = normalizeColor(params[0]) || card.color;
         const label = COLOR_LABEL_MAP[col] || '指定色';
@@ -1332,18 +1357,22 @@
     }
 
     function parseExcelRows(rows) {
-      const skillPool = ['clearCols', 'clearRows', 'clearColor', 'spawnBomb', 'convert', 'boostDrop', 'shuffleBoard', 'chargeOtherSkills'];
       return rows
         .filter(r => r.id && r.name)
-        .map((r, idx) => {
-          const rawSkill = String(r.skillType || r.skilltype || '').trim();
-          let skillType = rawSkill === 'bootDrop' ? 'boostDrop' : rawSkill;
-          if (!skillType) {
-            skillType = skillPool[idx % skillPool.length];
+        .map((r) => {
+          const rawSkill = String(r.skillType ?? r.skilltype ?? '').trim();
+          let skillType;
+          if (isNoSkillType(rawSkill)) {
+            skillType = 'none';
+          } else if (rawSkill === 'bootDrop') {
+            skillType = 'boostDrop';
+          } else {
+            skillType = rawSkill;
           }
+
           const color = normalizeColor(r.color);
-          let skillParam = String(r.skillParam || r.skillparam || '').trim();
-          if (!skillParam) {
+          let skillParam = String(r.skillParam ?? r.skillparam ?? '').trim();
+          if (!isNoSkillType(skillType) && !skillParam) {
             if (skillType === 'clearCols' || skillType === 'clearRows') skillParam = '1';
             else if (skillType === 'clearColor') skillParam = color;
             else if (skillType === 'convert') skillParam = `${color},6`;
@@ -1364,6 +1393,7 @@
           const rawMaxLv = r.maxLv ?? r.maxlv ?? '';
           const parsedMaxLv = Number(rawMaxLv) || 0;
           const rarity = normalizeStar(r.rarity);
+          const defaultBase = rarity === '★★★★' ? 150 : (rarity === '★★★' ? 130 : (rarity === '★★' ? 110 : 90));
 
           return {
             pack: String(r.pack || '1a').trim(),
@@ -1375,7 +1405,7 @@
             color: color,
             imageUrl: r.image ? `./images/${String(r.image).trim()}` : '',
             skillIconUrl,
-            baseParam: parsedParam || (rarity === '★★★' ? 130 : (rarity === '★★' ? 110 : 90)),
+            baseParam: parsedParam || defaultBase,
             maxLv: getMaxCharLevel(rarity, parsedMaxLv),
             initGauge,
             minGauge,
@@ -1569,7 +1599,8 @@
         member.deckIdx = idx;
         member.maxGauge = getEffectiveMaxGauge(member);
         const pInfo = getCharParam(member);
-        const pct = Math.min(100, Math.floor((member.gauge / member.maxGauge) * 100));
+        const noSkill = isNoSkillType(member.skillType);
+        const pct = noSkill ? 0 : Math.min(100, Math.floor((member.gauge / member.maxGauge) * 100));
 
         const slot = document.createElement('div');
         slot.className = 'member-slot';
@@ -1583,7 +1614,7 @@
           <div class="gauge-bg">
             <div class="gauge-fill" style="width:${pct}%; background:${getGaugeColor(member.color)};"></div>
           </div>
-          <div class="gauge-text">${member.gauge}/${member.maxGauge}</div>
+          <div class="gauge-text">${noSkill ? 'スキルなし' : `${member.gauge}/${member.maxGauge}`}</div>
         `;
         deckAreaEl.appendChild(slot);
       });
@@ -1734,6 +1765,8 @@
     }
 
     function spawnSkillOrbForDeckIndex(deckIndex) {
+      const member = deck[deckIndex];
+      if (!member || isNoSkillType(member.skillType)) return;
       const candidates = [];
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
@@ -1746,7 +1779,7 @@
       if (candidates.length === 0) return;
       const pick = candidates[Math.floor(Math.random() * candidates.length)];
       grid[pick.r][pick.c] = {
-        color: deck[deckIndex].color,
+        color: member.color,
         isBomb: false,
         isSkillOrb: true,
         skillDeckIdx: deckIndex,
@@ -1911,9 +1944,14 @@
       }, isSpecial ? 850 : 650);
     }
 
+    // スキルなし（none）のキャラはゲージを溜めずスキル玉も生成しない
     function chargeSkills(colorCounts, renderBoardAfterSpawn = false) {
       let spawnedAny = false;
       deck.forEach((member, idx) => {
+        if (isNoSkillType(member.skillType)) {
+          member.gauge = 0;
+          return;
+        }
         const matched = colorCounts[member.color] || 0;
         if (matched > 0) {
           member.gauge += matched;
@@ -1938,7 +1976,7 @@
 
     function activateSkillFromOrb(orbR, orbC, deckIndex) {
       const member = deck[deckIndex];
-      if (!member || isStageEnded) return;
+      if (!member || isNoSkillType(member.skillType) || isStageEnded) return;
       const info = getLeveledSkillInfo(member);
 
       if (grid[orbR] && grid[orbR][orbC] && grid[orbR][orbC].isSkillOrb) {
@@ -1989,7 +2027,6 @@
           return;
         }
 
-        // spawnBomb：周囲3×3 -> 4×4 -> 5×5 を段階的に消去
         if (member.skillType === 'spawnBomb') {
           const targets = [];
           const colorCounts = {};
@@ -2056,13 +2093,13 @@
         if (member.skillType === 'chargeOtherSkills') {
           const otherCharges = {};
           deck.forEach((other, idx) => {
-            if (idx !== deckIndex) {
+            if (idx !== deckIndex && !isNoSkillType(other.skillType)) {
               otherCharges[other.color] = (otherCharges[other.color] || 0) + info.addGauge;
             }
           });
           chargeSkills(otherCharges, false);
           deckAreaEl.querySelectorAll('.member-slot').forEach((slotEl, idx) => {
-            if (idx !== deckIndex) {
+            if (idx !== deckIndex && !isNoSkillType(deck[idx]?.skillType)) {
               slotEl.classList.add('charged-flash');
               setTimeout(() => slotEl.classList.remove('charged-flash'), 900);
             }
@@ -2492,7 +2529,7 @@
 
     function drawFromPool(pool, star2OrAboveOnly = false) {
       const candidates = star2OrAboveOnly
-        ? pool.filter(c => c.rarity === '★★' || c.rarity === '★★★')
+        ? pool.filter(c => getStarNumeric(c.rarity) >= 2)
         : pool;
       const list = candidates.length > 0 ? candidates : pool;
       const totalRate = list.reduce((sum, c) => sum + (Number(c.rate) || 1), 0);
@@ -2504,34 +2541,35 @@
       return list[0];
     }
 
-    const star3FirstOverlayEl = document.getElementById('star3-first-overlay');
-    let star3FirstTimer = null;
+    const topStarFirstOverlayEl = document.getElementById('top-star-first-overlay');
+    let topStarFirstTimer = null;
 
-    function closeStar3FirstOverlay() {
-      if (star3FirstTimer) {
-        clearTimeout(star3FirstTimer);
-        star3FirstTimer = null;
+    function closeTopStarFirstOverlay() {
+      if (topStarFirstTimer) {
+        clearTimeout(topStarFirstTimer);
+        topStarFirstTimer = null;
       }
-      star3FirstOverlayEl.classList.remove('active');
+      topStarFirstOverlayEl.classList.remove('active');
     }
 
-    star3FirstOverlayEl.addEventListener('click', closeStar3FirstOverlay);
+    topStarFirstOverlayEl.addEventListener('click', closeTopStarFirstOverlay);
 
-    function playStar3FirstGetCutin(card) {
+    function playTopStarFirstGetCutin(card) {
       const info = getLeveledSkillInfo(card);
-      document.getElementById('star3-special-img').innerHTML = createAvatarHTML(card);
-      const nameEl = document.getElementById('star3-special-name');
+      document.getElementById('top-star-badge').textContent = `${card.rarity} 初ゲット`;
+      document.getElementById('top-star-special-img').innerHTML = createAvatarHTML(card);
+      const nameEl = document.getElementById('top-star-special-name');
       nameEl.textContent = card.name;
       nameEl.style.color = getGaugeColor(card.color);
-      document.getElementById('star3-special-skill').textContent = `スキル: ${info.desc}`;
+      document.getElementById('top-star-special-skill').textContent = `スキル: ${info.desc}`;
 
-      star3FirstOverlayEl.classList.remove('active');
-      void star3FirstOverlayEl.offsetWidth;
-      star3FirstOverlayEl.classList.add('active');
+      topStarFirstOverlayEl.classList.remove('active');
+      void topStarFirstOverlayEl.offsetWidth;
+      topStarFirstOverlayEl.classList.add('active');
 
-      if (star3FirstTimer) clearTimeout(star3FirstTimer);
-      star3FirstTimer = setTimeout(() => {
-        closeStar3FirstOverlay();
+      if (topStarFirstTimer) clearTimeout(topStarFirstTimer);
+      topStarFirstTimer = setTimeout(() => {
+        closeTopStarFirstOverlay();
       }, 2400);
     }
 
@@ -2551,7 +2589,7 @@
       const resultsEl = document.getElementById('gacha-results');
       resultsEl.innerHTML = '';
 
-      let firstStar3Card = null;
+      let firstTopCard = null;
 
       for (let i = 0; i < count; i++) {
         const mustStar2Plus = guaranteeStar2Plus && i === count - 1;
@@ -2560,8 +2598,8 @@
         const isFirst = prog.pullCount === 0;
         prog.pullCount += 1;
 
-        if (isFirst && card.rarity === '★★★' && !firstStar3Card) {
-          firstStar3Card = card;
+        if (isFirst && card.rarity === '★★★★' && !firstTopCard) {
+          firstTopCard = card;
         }
 
         let gainedSkillPt = 0;
@@ -2589,9 +2627,9 @@
       persistSave();
       buildActiveDeck();
 
-      if (firstStar3Card) {
+      if (firstTopCard) {
         setTimeout(() => {
-          playStar3FirstGetCutin(firstStar3Card);
+          playTopStarFirstGetCutin(firstTopCard);
         }, 220);
       }
     }
@@ -2620,12 +2658,32 @@
         const charExpTable = getCharExpTable(card);
         const nextCharExp = pInfo.charLv < pInfo.maxLv ? charExpTable[pInfo.charLv + 1] : charExpTable[pInfo.maxLv];
 
+        const noSkill = isNoSkillType(card.skillType);
         const growth = getSkillGrowthState(card);
         const skillLv = growth.lv;
         const skillTable = SKILL_EXP_TABLE[card.rarity] || SKILL_EXP_TABLE['★'];
         const nextSkillPt = skillLv < 10 ? skillTable[skillLv + 1] : skillTable[10];
         const isPicked = tempDeckIds.includes(card.id);
         const info = getLeveledSkillInfo(card);
+
+        const skillDetailText = noSkill
+          ? 'スキルなし'
+          : `${info.desc} ／ ゲージ:${growth.currentGauge} (${growth.initG}→${growth.finalG})`;
+
+        const skillExpText = noSkill
+          ? ''
+          : `／ スキルpt:${prog.skillPt.toLocaleString()} ${skillLv < 10 ? `/ 次Lv:${nextSkillPt.toLocaleString()}` : '(MAX)'}`;
+
+        const skillButtonsHtml = noSkill
+          ? ''
+          : `
+            <div class="item-btn-group">
+              <span class="growth-sub-label">スキル:</span>
+              <button type="button" class="skill-pt-btn" data-pt="50">+50</button>
+              <button type="button" class="skill-pt-btn" data-pt="100">+100</button>
+              <button type="button" class="skill-pt-btn" data-pt="200">+200</button>
+            </div>
+          `;
 
         const row = document.createElement('div');
         row.className = 'card-row' + (isPicked ? ' picked' : '');
@@ -2636,14 +2694,14 @@
               <strong style="color:${getGaugeColor(card.color)};">${card.name}</strong>
               <span style="font-size:10px; color:#666;">(${card.rarity})</span>
               <span style="font-size:11px; color:#2980b9; font-weight:bold;">Lv.${pInfo.charLv}/${pInfo.maxLv}</span>
-              <span style="font-size:11px; color:#d35400; font-weight:bold;">スキルLv.${skillLv}/10</span>
+              ${noSkill ? '' : `<span style="font-size:11px; color:#d35400; font-weight:bold;">スキルLv.${skillLv}/10</span>`}
             </div>
             <div style="font-size:11px; color:#555;">
-              パラメータ:${pInfo.param} ／ ${info.desc} ／ ゲージ:${growth.currentGauge} (${growth.initG}→${growth.finalG})
+              パラメータ:${pInfo.param} ／ ${skillDetailText}
             </div>
             <div style="font-size:10px; color:#666;">
               経験値:${(prog.charExp || 0).toLocaleString()} ${pInfo.charLv < pInfo.maxLv ? `/ 次Lv:${nextCharExp.toLocaleString()}` : '(MAX)'}
-              ／ スキルpt:${prog.skillPt.toLocaleString()} ${skillLv < 10 ? `/ 次Lv:${nextSkillPt.toLocaleString()}` : '(MAX)'}
+              ${skillExpText}
             </div>
           </div>
           <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
@@ -2656,12 +2714,7 @@
               <button type="button" class="char-exp-btn" data-pt="100">+100</button>
               <button type="button" class="char-exp-btn" data-pt="200">+200</button>
             </div>
-            <div class="item-btn-group">
-              <span class="growth-sub-label">スキル:</span>
-              <button type="button" class="skill-pt-btn" data-pt="50">+50</button>
-              <button type="button" class="skill-pt-btn" data-pt="100">+100</button>
-              <button type="button" class="skill-pt-btn" data-pt="200">+200</button>
-            </div>
+            ${skillButtonsHtml}
           </div>
         `;
 
