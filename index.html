@@ -809,14 +809,14 @@
       </div>
       <div style="font-size:11px; color:#555; margin-bottom:10px; line-height:1.5;">
         ・キャラLv上限：<strong>★★★ Lv.40 / ★★ Lv.35 / ★ Lv.30</strong>（ステージクリア経験値＋Pt投入で上昇し、編成パラメータ合計が高いほどスコアアップ）。<br>
-        ・スキルLv上限：<strong>Lv.10</strong>（ダブりpt＋Pt投入で上昇。効果上昇とゲージ短縮が交互に進みます）。
+        ・スキルLv上限：<strong>Lv.10</strong>（ダブりpt＋Pt投入で上昇。効果上昇とゲージ短縮が交互に進み、周囲消去は3×3→4×4→5×5へ拡大）。
       </div>
       <div id="deck-roster-list"></div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = 'sakura_no_mebuki_save_v3';
+    const STORAGE_KEY = 'sakura_no_mebuki_save_v4';
     const DECK_SIZE = 5;
     const ROWS = 9;
     const COLS = 9;
@@ -852,7 +852,7 @@
       clearCols: '縦消',
       clearRows: '横消',
       clearColor: '色消',
-      spawnBomb: 'ボム',
+      spawnBomb: '周囲消',
       convert: '変換',
       boostDrop: '落ちUP',
       shuffleBoard: 'シャッフル',
@@ -1124,7 +1124,7 @@
     let masterCards = [
       { pack: '1a', id: '1101', name: '［愛MUSTBE］谷口愛季', short: 'MB谷口', rarity: '★★★', rate: 1, color: COLOR_MAP.pink,   imageUrl: './images/1a_ssr_taniguchi.jpg', skillIconUrl: '', initGauge: 16, minGauge: 12, skillType: 'clearCols',       skillParam: '2', baseParam: 140, maxLv: 40 },
       { pack: '1a', id: '1102', name: '［愛MUSTBE］山川宇衣', short: 'MB山川', rarity: '★★★', rate: 1, color: COLOR_MAP.blue,   imageUrl: './images/1a_ssr_yamakawa.jpg',  skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'convert',           skillParam: 'blue,8', baseParam: 135, maxLv: 40 },
-      { pack: '1a', id: '1103', name: '［愛MUSTBE］山﨑天',   short: 'MB山﨑', rarity: '★★★', rate: 1, color: COLOR_MAP.green,  imageUrl: './images/1a_ssr_yamasaki.jpg',  skillIconUrl: '', initGauge: 18, minGauge: 14, skillType: 'spawnBomb',         skillParam: '2', baseParam: 145, maxLv: 40 },
+      { pack: '1a', id: '1103', name: '［愛MUSTBE］山﨑天',   short: 'MB山﨑', rarity: '★★★', rate: 1, color: COLOR_MAP.green,  imageUrl: './images/1a_ssr_yamasaki.jpg',  skillIconUrl: '', initGauge: 18, minGauge: 14, skillType: 'spawnBomb',         skillParam: '', baseParam: 145, maxLv: 40 },
       { pack: '1a', id: '1104', name: '［愛MUSTBE］森田ひかる', short: 'MB森田', rarity: '★★★', rate: 1, color: COLOR_MAP.red,    imageUrl: './images/1a_ssr_morita.jpg',    skillIconUrl: '', initGauge: 18, minGauge: 14, skillType: 'boostDrop',         skillParam: 'red,4', baseParam: 140, maxLv: 40 },
       { pack: '1a', id: '1105', name: '［愛MUSTBE］守屋麗奈', short: 'MB守屋', rarity: '★★★', rate: 1, color: COLOR_MAP.yellow, imageUrl: './images/1a_ssr_moriya.jpg',    skillIconUrl: '', initGauge: 15, minGauge: 11, skillType: 'clearColor',        skillParam: 'yellow', baseParam: 140, maxLv: 40 },
       { pack: '1a', id: '1106', name: '[★★]谷口愛季',         short: '★2谷口', rarity: '★★',  rate: 3, color: COLOR_MAP.pink,   imageUrl: '',                              skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'clearRows',         skillParam: '1', baseParam: 115, maxLv: 35 },
@@ -1135,7 +1135,7 @@
       { pack: '1a', id: '1111', name: '[★]谷口愛季',          short: '★1谷口', rarity: '★',   rate: 8, color: COLOR_MAP.pink,   imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'convert',           skillParam: 'pink,4', baseParam: 90, maxLv: 30 },
       { pack: '1a', id: '1112', name: '[★]山川宇衣',          short: '★1山川', rarity: '★',   rate: 8, color: COLOR_MAP.blue,   imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'clearCols',         skillParam: '1', baseParam: 90, maxLv: 30 },
       { pack: '1a', id: '1113', name: '[★]山﨑天',            short: '★1山﨑', rarity: '★',   rate: 8, color: COLOR_MAP.green,  imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'clearRows',         skillParam: '1', baseParam: 90, maxLv: 30 },
-      { pack: '1a', id: '1114', name: '[★]森田ひかる',        short: '★1森田', rarity: '★',   rate: 8, color: COLOR_MAP.red,    imageUrl: '',                              skillIconUrl: '', initGauge: 13, minGauge: 9,  skillType: 'spawnBomb',         skillParam: '1', baseParam: 95, maxLv: 30 },
+      { pack: '1a', id: '1114', name: '[★]森田ひかる',        short: '★1森田', rarity: '★',   rate: 8, color: COLOR_MAP.red,    imageUrl: '',                              skillIconUrl: '', initGauge: 13, minGauge: 9,  skillType: 'spawnBomb',         skillParam: '', baseParam: 95, maxLv: 30 },
       { pack: '1a', id: '1115', name: '[★]守屋麗奈',          short: '★1守屋', rarity: '★',   rate: 8, color: COLOR_MAP.yellow, imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'chargeOtherSkills', skillParam: '3', baseParam: 90, maxLv: 30 }
     ];
 
@@ -1259,8 +1259,8 @@
         };
       }
 
-      const perfStep = lv >= 2 ? Math.ceil(lv / 2) : 0;
-      const shortStep = lv >= 3 ? Math.floor((lv - 1) / 2) : 0;
+      const perfStep = lv >= 2 ? Math.ceil(lv / 2) : 0; // Lv2->1, Lv3->1, Lv4->2 ... Lv10->5
+      const shortStep = lv >= 3 ? Math.floor((lv - 1) / 2) : 0; // Lv3->1, Lv5->2, Lv7->3, Lv9->4
       const totalDiff = Math.max(0, initG - finalG);
       const reduced = Math.round(totalDiff * (shortStep / 4));
       const currentGauge = Math.max(finalG, initG - reduced);
@@ -1274,7 +1274,7 @@
 
     function getLeveledSkillInfo(card) {
       const state = getSkillGrowthState(card);
-      const { lv, perfStep } = state;
+      const { perfStep } = state;
       const params = String(card.skillParam || '').split(',').map(s => s.trim());
 
       if (card.skillType === 'clearCols') {
@@ -1292,14 +1292,19 @@
         const label = COLOR_LABEL_MAP[col] || '指定色';
         return { desc: `${label}全消去`, targetColor: col, isSpecial: false };
       }
+      // spawnBomb（周囲消去）：Lv.1=3×3 → Lv.2〜3=4×4 → Lv.4〜10=5×5
       if (card.skillType === 'spawnBomb') {
-        const baseCount = Number(params[0]) || 2;
-        const count = baseCount + Math.floor(lv / 2);
-        const is4x4 = lv % 2 === 0 && lv >= 2;
-        const radius = is4x4 ? 2 : 1;
-        const areaText = is4x4 ? '4×4' : '3×3';
-        return { desc: `ボム${count}個(${areaText})`, count, radius, areaText, isSpecial: true };
+        const rawSize = parseInt(String(card.skillParam || '').trim(), 10);
+        const baseSize = Number.isFinite(rawSize) && rawSize >= 3 ? Math.min(9, rawSize) : 3;
+        const areaSize = Math.min(9, baseSize + perfStep);
+
+        const minOffset = -Math.floor((areaSize - 1) / 2);
+        const maxOffset = Math.ceil((areaSize - 1) / 2);
+        const areaText = `${areaSize}×${areaSize}`;
+
+        return { desc: `周囲${areaText}消去`, areaSize, minOffset, maxOffset, areaText, isSpecial: true };
       }
+
       if (card.skillType === 'convert') {
         const col = normalizeColor(params[0]) || card.color;
         const label = COLOR_LABEL_MAP[col] || '指定色';
@@ -1341,7 +1346,6 @@
           if (!skillParam) {
             if (skillType === 'clearCols' || skillType === 'clearRows') skillParam = '1';
             else if (skillType === 'clearColor') skillParam = color;
-            else if (skillType === 'spawnBomb') skillParam = '2';
             else if (skillType === 'convert') skillParam = `${color},6`;
             else if (skillType === 'boostDrop') skillParam = `${color},3`;
             else if (skillType === 'chargeOtherSkills') skillParam = '3';
@@ -1487,14 +1491,13 @@
       });
     }
 
-    // 編成5人のパラメータ合計が高いほどスコア倍率アップ
     function getDeckTotalParam() {
       return deck.reduce((sum, m) => sum + getCharParam(m).param, 0);
     }
 
     function getDeckScoreMultiplier() {
       const totalParam = getDeckTotalParam();
-      const baseLine = 450; // ★1×5の初期基準目安
+      const baseLine = 450;
       return 1.0 + Math.max(0, (totalParam - baseLine) / 1000);
     }
 
@@ -1517,7 +1520,7 @@
         const isDoneNow = sm.check(ctx);
         const chip = document.createElement('div');
         chip.className = 'sub-mission-chip' + (isClaimed ? ' claimed' : (isDoneNow ? ' done' : ''));
-        const badge = isClaimed ? '済' : (isDoneNow ? '達成!' : '+500pt');
+        const badge = isClaimed ? '済' : (isDoneNow ? '達成' : '+500pt');
         chip.innerHTML = `<div style="font-weight:bold;">${sm.text}</div><div style="color:#c24b77; font-weight:bold;">${badge}</div>`;
         subMissionsBarEl.appendChild(chip);
       });
@@ -1722,7 +1725,7 @@
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           if (protectedPositions.some(p => p.r === r && p.c === c)) continue;
-          grid[r][c] = { color: normalCells[idx++], isBomb: false, isSkillOrb: false, bombRadius: 1, dropOffset: 0, isNewFx: true };
+          grid[r][c] = { color: normalCells[idx++], isBomb: false, isSkillOrb: false, dropOffset: 0, isNewFx: true };
         }
       }
       protectedPositions.forEach(p => {
@@ -1747,7 +1750,6 @@
         isBomb: false,
         isSkillOrb: true,
         skillDeckIdx: deckIndex,
-        bombRadius: 1,
         dropOffset: 0,
         isNewFx: true
       };
@@ -1987,36 +1989,55 @@
           return;
         }
 
+        // spawnBomb：周囲3×3 -> 4×4 -> 5×5 を段階的に消去
         if (member.skillType === 'spawnBomb') {
-          const candidates = [];
-          for (let r = 0; r < ROWS; r++) {
-            for (let c = 0; c < COLS; c++) {
+          const targets = [];
+          const colorCounts = {};
+          const rStart = Math.max(0, orbR + info.minOffset);
+          const rEnd   = Math.min(ROWS - 1, orbR + info.maxOffset);
+          const cStart = Math.max(0, orbC + info.minOffset);
+          const cEnd   = Math.min(COLS - 1, orbC + info.maxOffset);
+
+          for (let r = rStart; r <= rEnd; r++) {
+            for (let c = cStart; c <= cEnd; c++) {
               const cell = grid[r][c];
-              if (cell && !cell.isBomb && !cell.isSkillOrb) {
-                candidates.push({ r, c });
-              }
+              if (!cell || cell.isBomb || cell.isSkillOrb) continue;
+              targets.push({ r, c });
+              colorCounts[cell.color] = (colorCounts[cell.color] || 0) + 1;
             }
           }
-          for (let i = candidates.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+
+          triggerBoardSpecialEffect(`${member.name}：周囲${info.areaText}を消去`);
+
+          if (targets.length === 0) {
+            applyGravity();
+            consumeBoostTurn();
+            render(true, () => {
+              isAnimating = false;
+              checkStageOutcome();
+            });
+            return;
           }
-          candidates.slice(0, info.count).forEach(pos => {
-            grid[pos.r][pos.c] = {
-              color: pickGemColor(),
-              isBomb: true,
-              isSkillOrb: false,
-              bombRadius: info.radius,
-              dropOffset: 0,
-              isNewFx: true
-            };
+
+          const gemElements = boardEl.children;
+          targets.forEach(({ r, c }) => {
+            gemElements[r * COLS + c].classList.add('vanishing');
           });
-          triggerBoardSpecialEffect(`ボム${info.count}個（破壊範囲${info.areaText}）を生成`);
-          applyGravity();
-          render(true, () => {
-            isAnimating = false;
-            checkStageOutcome();
-          });
+
+          stageScore += calcChainScore(targets.length);
+          recordClearedGems(colorCounts, targets.length);
+
+          setTimeout(() => {
+            targets.forEach(({ r, c }) => {
+              grid[r][c] = null;
+            });
+            applyGravity();
+            consumeBoostTurn();
+            render(true, () => {
+              isAnimating = false;
+              checkStageOutcome();
+            });
+          }, 180);
           return;
         }
 
@@ -2111,7 +2132,7 @@
       for (let r = 0; r < ROWS; r++) {
         const row = [];
         for (let c = 0; c < COLS; c++) {
-          row.push({ color: pickGemColor(), isBomb: false, isSkillOrb: false, bombRadius: 1, dropOffset: ROWS, isNewFx: false });
+          row.push({ color: pickGemColor(), isBomb: false, isSkillOrb: false, dropOffset: ROWS, isNewFx: false });
         }
         grid.push(row);
       }
@@ -2173,7 +2194,7 @@
             }, { passive: false });
           } else if (cell.isBomb) {
             gem.classList.add('bomb');
-            gem.textContent = (cell.bombRadius || 1) >= 2 ? 'BOMB+' : 'BOMB';
+            gem.textContent = 'BOMB';
             gem.addEventListener('mousedown', (e) => {
               e.stopPropagation();
               if (!isAnimating && !isStageEnded) detonateBomb(r, c);
@@ -2287,7 +2308,7 @@
             }
           }
           if (makeBomb) {
-            grid[lastPos.r][lastPos.c] = { color: pickGemColor(), isBomb: true, isSkillOrb: false, bombRadius: 1, dropOffset: 0, isNewFx: true };
+            grid[lastPos.r][lastPos.c] = { color: pickGemColor(), isBomb: true, isSkillOrb: false, dropOffset: 0, isNewFx: true };
           }
           applyGravity();
           consumeBoostTurn();
@@ -2360,15 +2381,12 @@
       isAnimating = true;
       movesLeft = Math.max(0, movesLeft - 1);
 
-      const bombCell = grid[startR][startC];
-      const radius = Math.max(1, Number(bombCell?.bombRadius) || 1);
-
       const targets = [{ r: startR, c: startC }];
       let destroyedCount = 0;
       const colorCounts = {};
 
-      for (let dr = -radius; dr <= radius; dr++) {
-        for (let dc = -radius; dc <= radius; dc++) {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
           if (dr === 0 && dc === 0) continue;
           const nr = startR + dr;
           const nc = startC + dc;
@@ -2413,7 +2431,7 @@
         }
         const missing = ROWS - remaining.length;
         for (let i = 0; i < missing; i++) {
-          grid[i][c] = { color: pickGemColor(), isBomb: false, isSkillOrb: false, bombRadius: 1, dropOffset: missing, isNewFx: false };
+          grid[i][c] = { color: pickGemColor(), isBomb: false, isSkillOrb: false, dropOffset: missing, isNewFx: false };
         }
         for (let i = 0; i < remaining.length; i++) {
           const newR = missing + i;
