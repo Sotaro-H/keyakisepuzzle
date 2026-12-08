@@ -922,7 +922,7 @@
       'sakura_no_mebuki_save_v2',
       'sakura_no_mebuki_save_v1'
     ];
-    // ガチャに出さない星1専用パック名（cards.xlsx の pack 列にこの値を指定するとガチャから除外される）
+    // ガチャに出さないパック名（cards.xlsx の pack 列にこれらを指定するとガチャから除外される）
     const EXCLUDED_GACHA_PACKS = ['星1固定', '非ガチャ', '配布'];
 
     const DECK_SIZE = 5;
@@ -1002,12 +1002,12 @@
       return !t || t === 'none' || t === 'なし' || t === 'スキルなし';
     }
 
-    function hasValidGachaPack(card) {
-      const p = String(card?.pack || '').trim();
-      if (!p) return false;
+    function isExcludedGachaPack(packName) {
+      const p = String(packName || '').trim();
+      if (!p) return true;
       const lower = p.toLowerCase();
-      if (lower === 'none' || lower === '1a') return false;
-      return !EXCLUDED_GACHA_PACKS.includes(p);
+      if (lower === 'none' || lower === '1a') return true;
+      return EXCLUDED_GACHA_PACKS.includes(p);
     }
 
     function getMaxCharLevel(rarity, customMaxLv = null) {
@@ -1287,7 +1287,7 @@
         claimedSetBonuses: Array.isArray(parsed.claimedSetBonuses) ? parsed.claimedSetBonuses.map(Number).filter(n => n > 0) : [],
         claimedSubMissions: parsed.claimedSubMissions && typeof parsed.claimedSubMissions === 'object' ? parsed.claimedSubMissions : {},
         selectedStageId: Math.max(1, Number(parsed.selectedStageId) || 1),
-        deckIds: Array.isArray(parsed.deckIds) ? parsed.deckIds.map(String) : [],
+        deckIds: Array.isArray(parsed.deckIds) ? [...new Set(parsed.deckIds.map(String))] : [],
         cards: normalizedCards
       };
     }
@@ -1301,16 +1301,22 @@
         }
       });
       saveData.cards = cleanedCards;
-      saveData.deckIds = (saveData.deckIds || []).filter(id => validSet.has(String(id)));
+      saveData.deckIds = [...new Set((saveData.deckIds || []).map(String).filter(id => validSet.has(id)))].slice(0, DECK_SIZE);
     }
 
     function pickRandomCards(pool, count) {
-      const copy = [...pool];
-      for (let i = copy.length - 1; i > 0; i--) {
+      const seen = new Set();
+      const uniquePool = pool.filter(c => {
+        const k = String(c.id);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      for (let i = uniquePool.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
+        [uniquePool[i], uniquePool[j]] = [uniquePool[j], uniquePool[i]];
       }
-      return copy.slice(0, count);
+      return uniquePool.slice(0, count);
     }
 
     function ensureInitialRandomStar1Deck() {
@@ -1490,10 +1496,27 @@
       return { desc: 'スキル発動', isSpecial: false };
     }
 
+    // 同じ id の行が複数あっても masterCards 上は1件に集約し、所属パック一覧（packs）を保持する
     function parseExcelRows(rows) {
-      return rows
+      const cardMap = new Map();
+
+      rows
         .filter(r => r.id && r.name && String(r.id).trim().toLowerCase() !== 'id')
-        .map((r) => {
+        .forEach((r) => {
+          const cardId = String(r.id).trim();
+          const packVal = r.pack !== undefined && r.pack !== null ? String(r.pack).trim() : '';
+
+          if (cardMap.has(cardId)) {
+            const existing = cardMap.get(cardId);
+            if (packVal && !existing.packs.includes(packVal)) {
+              existing.packs.push(packVal);
+            }
+            if (!existing.pack && packVal) {
+              existing.pack = packVal;
+            }
+            return;
+          }
+
           const rawSkill = String(r.skillType ?? r.skilltype ?? '').trim();
           let skillType;
           if (isNoSkillType(rawSkill)) {
@@ -1530,9 +1553,10 @@
           const rarity = normalizeStar(r.rarity);
           const defaultBase = rarity === '★★★★' ? 150 : (rarity === '★★★' ? 130 : (rarity === '★★' ? 110 : 90));
 
-          return {
-            pack: r.pack !== undefined && r.pack !== null ? String(r.pack).trim() : '',
-            id: String(r.id).trim(),
+          cardMap.set(cardId, {
+            pack: packVal,
+            packs: packVal ? [packVal] : [],
+            id: cardId,
             name: String(r.name).trim(),
             short: String(r.short || String(r.name).slice(0, 4)).trim(),
             rarity,
@@ -1546,8 +1570,10 @@
             minGauge,
             skillType,
             skillParam
-          };
+          });
         });
+
+      return Array.from(cardMap.values());
     }
 
     async function loadExcelIfAvailable() {
@@ -1642,7 +1668,7 @@
 
     function buildActiveDeck() {
       const ownedCards = masterCards.filter(c => (saveData.cards[c.id]?.pullCount || 0) > 0);
-      const validIds = saveData.deckIds.filter(id => (saveData.cards[id]?.pullCount || 0) > 0);
+      const validIds = [...new Set(saveData.deckIds.map(String))].filter(id => (saveData.cards[id]?.pullCount || 0) > 0);
       for (const c of ownedCards) {
         if (validIds.length >= DECK_SIZE) break;
         if (!validIds.includes(c.id)) validIds.push(c.id);
@@ -2661,8 +2687,13 @@
     function renderGachaScreen() {
       updateHeaderUI();
       const selectEl = document.getElementById('gacha-pack-select');
-      const gachaCards = masterCards.filter(hasValidGachaPack);
-      const packs = [...new Set(gachaCards.map(c => c.pack))];
+      const packSet = new Set();
+      masterCards.forEach(c => {
+        (c.packs || []).forEach(p => {
+          if (!isExcludedGachaPack(p)) packSet.add(p);
+        });
+      });
+      const packs = Array.from(packSet);
       const currentVal = selectEl.value || packs[0] || '';
 
       selectEl.innerHTML = '';
@@ -2729,7 +2760,7 @@
         return;
       }
       const pack = document.getElementById('gacha-pack-select').value || '';
-      const pool = masterCards.filter(c => hasValidGachaPack(c) && c.pack === pack);
+      const pool = masterCards.filter(c => !isExcludedGachaPack(pack) && (c.packs || []).includes(pack));
       if (pool.length === 0) {
         alert('対象ガチャのカードデータがありません。');
         return;
@@ -2837,7 +2868,7 @@
     function renderDeckAndGrowthScreen(resetTemp = false) {
       updateHeaderUI();
       if (resetTemp) {
-        tempDeckIds = [...saveData.deckIds];
+        tempDeckIds = [...new Set(saveData.deckIds.map(String))];
       }
       const countEl = document.getElementById('selected-deck-count');
       if (countEl) countEl.textContent = tempDeckIds.length;
@@ -2959,11 +2990,12 @@
     }
 
     document.getElementById('save-deck-btn').addEventListener('click', () => {
-      if (tempDeckIds.length !== DECK_SIZE) {
+      const uniquePicked = [...new Set(tempDeckIds.map(String))];
+      if (uniquePicked.length !== DECK_SIZE) {
         alert(`メンバーを${DECK_SIZE}人選択してください。`);
         return;
       }
-      saveData.deckIds = [...tempDeckIds];
+      saveData.deckIds = uniquePicked;
       persistSave();
       buildActiveDeck();
       renderDeck();
