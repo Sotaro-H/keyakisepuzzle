@@ -922,6 +922,9 @@
       'sakura_no_mebuki_save_v2',
       'sakura_no_mebuki_save_v1'
     ];
+    // ガチャに出さない星1専用パック名（cards.xlsx の pack 列にこの値を指定するとガチャから除外される）
+    const EXCLUDED_GACHA_PACKS = ['星1固定', '非ガチャ', '配布'];
+
     const DECK_SIZE = 5;
     const ROWS = 9;
     const COLS = 9;
@@ -997,6 +1000,14 @@
     function isNoSkillType(skillType) {
       const t = String(skillType || '').trim().toLowerCase();
       return !t || t === 'none' || t === 'なし' || t === 'スキルなし';
+    }
+
+    function hasValidGachaPack(card) {
+      const p = String(card?.pack || '').trim();
+      if (!p) return false;
+      const lower = p.toLowerCase();
+      if (lower === 'none' || lower === '1a') return false;
+      return !EXCLUDED_GACHA_PACKS.includes(p);
     }
 
     function getMaxCharLevel(rarity, customMaxLv = null) {
@@ -1245,23 +1256,7 @@
       return hex;
     }
 
-    let masterCards = [
-      { pack: '1a', id: '1101', name: '［愛MUSTBE］谷口愛季', short: 'MB谷口', rarity: '★★★★', rate: 1, color: COLOR_MAP.pink,   imageUrl: './images/1a_ssr_taniguchi.jpg', skillIconUrl: '', initGauge: 16, minGauge: 12, skillType: 'clearCols',       skillParam: '2', baseParam: 155, maxLv: 45 },
-      { pack: '1a', id: '1102', name: '［愛MUSTBE］山川宇衣', short: 'MB山川', rarity: '★★★',  rate: 2, color: COLOR_MAP.blue,   imageUrl: './images/1a_ssr_yamakawa.jpg',  skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'convert',           skillParam: 'blue,8', baseParam: 135, maxLv: 40 },
-      { pack: '1a', id: '1103', name: '［愛MUSTBE］山﨑天',   short: 'MB山﨑', rarity: '★★★',  rate: 2, color: COLOR_MAP.green,  imageUrl: './images/1a_ssr_yamasaki.jpg',  skillIconUrl: '', initGauge: 18, minGauge: 14, skillType: 'spawnBomb',         skillParam: '3', baseParam: 145, maxLv: 40 },
-      { pack: '1a', id: '1104', name: '［愛MUSTBE］森田ひかる', short: 'MB森田', rarity: '★★★',  rate: 2, color: COLOR_MAP.red,    imageUrl: './images/1a_ssr_morita.jpg',    skillIconUrl: '', initGauge: 18, minGauge: 14, skillType: 'boostDrop',         skillParam: 'red,4', baseParam: 140, maxLv: 40 },
-      { pack: '1a', id: '1105', name: '［愛MUSTBE］守屋麗奈', short: 'MB守屋', rarity: '★★★',  rate: 2, color: COLOR_MAP.yellow, imageUrl: './images/1a_ssr_moriya.jpg',    skillIconUrl: '', initGauge: 15, minGauge: 11, skillType: 'clearColor',        skillParam: 'yellow', baseParam: 140, maxLv: 40 },
-      { pack: '1a', id: '1106', name: '[★★]谷口愛季',         short: '★2谷口', rarity: '★★',   rate: 4, color: COLOR_MAP.pink,   imageUrl: '',                              skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'clearRows',         skillParam: '1', baseParam: 115, maxLv: 35 },
-      { pack: '1a', id: '1107', name: '[★★]山川宇衣',         short: '★2山川', rarity: '★★',   rate: 4, color: COLOR_MAP.blue,   imageUrl: '',                              skillIconUrl: '', initGauge: 13, minGauge: 9,  skillType: 'chargeOtherSkills', skillParam: '4', baseParam: 110, maxLv: 35 },
-      { pack: '1a', id: '1108', name: '[★★]山﨑天',           short: '★2山﨑', rarity: '★★',   rate: 4, color: COLOR_MAP.green,  imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'shuffleBoard',      skillParam: '', baseParam: 110, maxLv: 35 },
-      { pack: '1a', id: '1109', name: '[★★]森田ひかる',       short: '★2森田', rarity: '★★',   rate: 4, color: COLOR_MAP.red,    imageUrl: '',                              skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'clearCols',         skillParam: '1', baseParam: 115, maxLv: 35 },
-      { pack: '1a', id: '1110', name: '[★★]守屋麗奈',         short: '★2守屋', rarity: '★★',   rate: 4, color: COLOR_MAP.yellow, imageUrl: '',                              skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'convert',           skillParam: 'yellow,5', baseParam: 115, maxLv: 35 },
-      { pack: '1a', id: '1111', name: '[★]谷口愛季',          short: '★1谷口', rarity: '★',    rate: 8, color: COLOR_MAP.pink,   imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'convert',           skillParam: 'pink,4', baseParam: 90, maxLv: 30 },
-      { pack: '1a', id: '1112', name: '[★]山川宇衣',          short: '★1山川', rarity: '★',    rate: 8, color: COLOR_MAP.blue,   imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'clearCols',         skillParam: '1', baseParam: 90, maxLv: 30 },
-      { pack: '1a', id: '1113', name: '[★]山﨑天',            short: '★1山﨑', rarity: '★',    rate: 8, color: COLOR_MAP.green,  imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'clearRows',         skillParam: '1', baseParam: 90, maxLv: 30 },
-      { pack: '1a', id: '1114', name: '[★]森田ひかる',        short: '★1森田', rarity: '★',    rate: 8, color: COLOR_MAP.red,    imageUrl: '',                              skillIconUrl: '', initGauge: 13, minGauge: 9,  skillType: 'spawnBomb',         skillParam: '2', baseParam: 95, maxLv: 30 },
-      { pack: '1a', id: '1115', name: '[★]守屋麗奈',          short: '★1守屋', rarity: '★',    rate: 8, color: COLOR_MAP.yellow, imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'none',              skillParam: '', baseParam: 115, maxLv: 30 }
-    ];
+    let masterCards = [];
 
     let saveData = {
       pt: 1500,
@@ -1297,6 +1292,18 @@
       };
     }
 
+    function pruneInvalidSavedCardIds() {
+      const validSet = new Set(masterCards.map(c => String(c.id)));
+      const cleanedCards = {};
+      Object.entries(saveData.cards || {}).forEach(([id, prog]) => {
+        if (validSet.has(String(id))) {
+          cleanedCards[String(id)] = prog;
+        }
+      });
+      saveData.cards = cleanedCards;
+      saveData.deckIds = (saveData.deckIds || []).filter(id => validSet.has(String(id)));
+    }
+
     function pickRandomCards(pool, count) {
       const copy = [...pool];
       for (let i = copy.length - 1; i > 0; i--) {
@@ -1311,11 +1318,8 @@
       if (ownedIds.length > 0) return;
 
       const star1Pool = masterCards.filter(c => c.rarity === '★');
-      const selectedRandom = pickRandomCards(star1Pool, DECK_SIZE);
-      if (selectedRandom.length < DECK_SIZE) {
-        const others = masterCards.filter(c => !selectedRandom.some(s => s.id === c.id));
-        selectedRandom.push(...pickRandomCards(others, DECK_SIZE - selectedRandom.length));
-      }
+      const sourcePool = star1Pool.length > 0 ? star1Pool : masterCards;
+      const selectedRandom = pickRandomCards(sourcePool, DECK_SIZE);
       selectedRandom.forEach(c => {
         saveData.cards[c.id] = { pullCount: 1, skillPt: 0, charExp: 0 };
       });
@@ -1427,7 +1431,6 @@
       return getSkillGrowthState(card).currentGauge;
     }
 
-    // spawnBomb: skillparam の数値を1辺サイズ（2×2, 3×3, 4×4 など）としてそのまま使用
     function getLeveledSkillInfo(card) {
       if (isNoSkillType(card.skillType)) {
         return { desc: 'スキルなし', isSpecial: false };
@@ -1489,7 +1492,7 @@
 
     function parseExcelRows(rows) {
       return rows
-        .filter(r => r.id && r.name)
+        .filter(r => r.id && r.name && String(r.id).trim().toLowerCase() !== 'id')
         .map((r) => {
           const rawSkill = String(r.skillType ?? r.skilltype ?? '').trim();
           let skillType;
@@ -1528,7 +1531,7 @@
           const defaultBase = rarity === '★★★★' ? 150 : (rarity === '★★★' ? 130 : (rarity === '★★' ? 110 : 90));
 
           return {
-            pack: String(r.pack || '1a').trim(),
+            pack: r.pack !== undefined && r.pack !== null ? String(r.pack).trim() : '',
             id: String(r.id).trim(),
             name: String(r.name).trim(),
             short: String(r.short || String(r.name).slice(0, 4)).trim(),
@@ -1647,13 +1650,14 @@
       saveData.deckIds = validIds.slice(0, DECK_SIZE);
       deck = saveData.deckIds.map((id, deckIdx) => {
         const base = masterCards.find(c => c.id === id) || masterCards[0];
+        if (!base) return null;
         return {
           ...base,
           deckIdx,
           gauge: 0,
           maxGauge: getEffectiveMaxGauge(base)
         };
-      });
+      }).filter(Boolean);
     }
 
     function getDeckTotalParam() {
@@ -2657,8 +2661,9 @@
     function renderGachaScreen() {
       updateHeaderUI();
       const selectEl = document.getElementById('gacha-pack-select');
-      const packs = [...new Set(masterCards.map(c => c.pack))];
-      const currentVal = selectEl.value || packs[0] || '1a';
+      const gachaCards = masterCards.filter(hasValidGachaPack);
+      const packs = [...new Set(gachaCards.map(c => c.pack))];
+      const currentVal = selectEl.value || packs[0] || '';
 
       selectEl.innerHTML = '';
       packs.forEach(p => {
@@ -2667,7 +2672,9 @@
         opt.textContent = `ガチャ [${p}]`;
         selectEl.appendChild(opt);
       });
-      selectEl.value = packs.includes(currentVal) ? currentVal : (packs[0] || '1a');
+      if (packs.length > 0) {
+        selectEl.value = packs.includes(currentVal) ? currentVal : packs[0];
+      }
     }
 
     function drawFromPool(pool, star2OrAboveOnly = false) {
@@ -2721,8 +2728,8 @@
         alert(`ポイントが足りません（必要: ${ptCost.toLocaleString()}pt）。`);
         return;
       }
-      const pack = document.getElementById('gacha-pack-select').value || '1a';
-      const pool = masterCards.filter(c => c.pack === pack);
+      const pack = document.getElementById('gacha-pack-select').value || '';
+      const pool = masterCards.filter(c => hasValidGachaPack(c) && c.pack === pack);
       if (pool.length === 0) {
         alert('対象ガチャのカードデータがありません。');
         return;
@@ -3002,6 +3009,8 @@
             return;
           }
           saveData = norm;
+          pruneInvalidSavedCardIds();
+          ensureInitialRandomStar1Deck();
           persistSave();
           startStage();
           alert('セーブデータを読み込みました。');
@@ -3022,6 +3031,7 @@
     async function initApp() {
       loadSave();
       await loadExcelIfAvailable();
+      pruneInvalidSavedCardIds();
       ensureInitialRandomStar1Deck();
       persistSave();
       startStage();
