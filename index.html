@@ -110,7 +110,7 @@
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      max-width: 460px;
+      max-width: 480px;
       background: #fff;
       border: 1px solid #e5d5dc;
       border-radius: 10px;
@@ -129,7 +129,7 @@
       font-weight: bold;
     }
     .stat-val {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: bold;
     }
     #moves-val.low {
@@ -151,7 +151,7 @@
       color: #c24b77;
     }
     #mission-progress {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: bold;
       margin-top: 2px;
       white-space: nowrap;
@@ -651,7 +651,19 @@
       object-fit: cover;
     }
 
-    /* 編成・育成カードリスト */
+    /* 編成・育成コントロール＆カードリスト */
+    .deck-controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border: 1px solid #e2e6ea;
+    }
     .card-row {
       display: flex;
       align-items: center;
@@ -728,7 +740,7 @@
       </div>
       <div id="mission-box">
         <div id="mission-title">STAGE 1 (SET 1)</div>
-        <div id="mission-progress">スコア 6,000 到達 (0 / 6,000)</div>
+        <div id="mission-progress">スコア 150,000 到達 (0 / 150,000)</div>
       </div>
       <div class="stat-box">
         <div class="stat-label">SCORE</div>
@@ -816,16 +828,32 @@
         <span>デッキ編成（5人選択）＆ キャラLv・スキル育成</span>
         <button id="save-deck-btn" type="button" class="primary">この5人で編成確定</button>
       </div>
-      <div style="font-size:11px; color:#555; margin-bottom:10px; line-height:1.5;">
+      <div style="font-size:11px; color:#555; margin-bottom:8px; line-height:1.5;">
         ・キャラLv上限：<strong>★★★★ Lv.45 / ★★★ Lv.40 / ★★ Lv.35 / ★ Lv.30</strong>（クリア経験値＋Pt投入で上昇し、編成パラメータ合計が高いほどスコアアップ）。<br>
         ・スキルLv上限：<strong>Lv.10</strong>（ダブりpt＋Pt投入で上昇。効果上昇とゲージ短縮が交互に進み、<code>none</code>はスキルなし）。
       </div>
+
+      <div class="deck-controls-bar">
+        <div style="font-size:12px; font-weight:bold;">
+          選択中: <span id="selected-deck-count">0</span> / 5人
+        </div>
+        <div>
+          <label for="deck-sort-select" style="font-size:12px; font-weight:bold; margin-right:6px;">並び替え（編成中優先）:</label>
+          <select id="deck-sort-select" style="padding:4px 8px; border-radius:6px; border:1px solid #ccc; font-size:12px;">
+            <option value="rarity">レアリティ順</option>
+            <option value="level">レベル順</option>
+            <option value="param">パラメータ順</option>
+            <option value="color">色順</option>
+          </select>
+        </div>
+      </div>
+
       <div id="deck-roster-list"></div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = 'sakura_no_mebuki_save_v5';
+    const STORAGE_KEY = 'sakura_no_mebuki_save_v6';
     const DECK_SIZE = 5;
     const ROWS = 9;
     const COLS = 9;
@@ -838,7 +866,7 @@
     const SET_CLEAR_BONUS_PT = 5000;
     const SUB_MISSION_PT = 500;
     const STAGE_CLEAR_EXP = 160;
-    const MOVE_BONUS_PER_TURN = 500;
+    const MOVE_BONUS_PER_TURN = 5000;
     const BOMB_THRESHOLD = 6;
     const BASE_BOOST_WEIGHT = 3;
 
@@ -857,6 +885,13 @@
       [COLOR_MAP.pink]: 'サクラピンク',
       [COLOR_MAP.yellow]: '黄色'
     };
+    const COLOR_SORT_ORDER = {
+      [COLOR_MAP.red]: 1,
+      [COLOR_MAP.blue]: 2,
+      [COLOR_MAP.green]: 3,
+      [COLOR_MAP.pink]: 4,
+      [COLOR_MAP.yellow]: 5
+    };
     const SKILL_TYPE_SHORT_MAP = {
       clearCols: '縦消',
       clearRows: '横消',
@@ -868,7 +903,6 @@
       chargeOtherSkills: 'チャージ'
     };
 
-    // 星レアリティ正規化（★ 〜 ★★★★ の1〜4）
     function normalizeStar(val) {
       const raw = String(val || '').trim();
       const upper = raw.toUpperCase();
@@ -897,7 +931,6 @@
       return !t || t === 'none' || t === 'なし' || t === 'スキルなし';
     }
 
-    // キャラレベル上限: ★★★★ 45 / ★★★ 40 / ★★ 35 / ★ 30
     function getMaxCharLevel(rarity, customMaxLv = null) {
       if (customMaxLv && Number(customMaxLv) > 0) return Number(customMaxLv);
       if (rarity === '★★★★') return 45;
@@ -943,7 +976,6 @@
       return buildCharExpTable(maxLv, baseMax);
     }
 
-    // スキルLv1〜Lv10 総必要スキルpt
     const SKILL_EXP_TABLE = {
       '★★★★': [0, 0, 600, 1300, 2150, 3200, 4500, 6050, 7950, 10250, 13000],
       '★★★':  [0, 0, 450, 1000, 1650, 2450, 3450, 4650, 6100, 7900,  10000],
@@ -962,11 +994,12 @@
       return 1000;
     }
 
+    // クリアスコア・ミッションスコアの下限を 150,000 に設定
     const STAGES = [
       {
-        id: 1, moves: 16, type: 'score', target: 6000, label: 'スコア 6,000 到達',
+        id: 1, moves: 16, type: 'score', target: 150000, label: 'スコア 150,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 8,500 以上でクリア', check: (ctx) => ctx.finalScore >= 8500 },
+          { key: 'm1', text: 'スコア 150,000 以上でクリア', check: (ctx) => ctx.finalScore >= 150000 },
           { key: 'm2', text: '編成レアリティ合計 8 以下', check: (ctx) => ctx.deckStarSum <= 8 },
           { key: 'm3', text: '残り手数 3 以上でクリア', check: (ctx) => ctx.movesLeft >= 3 }
         ]
@@ -974,7 +1007,7 @@
       {
         id: 2, moves: 18, type: 'color', color: COLOR_MAP.pink, target: 28, label: 'サクラピンク玉を 28個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 10,000 以上でクリア', check: (ctx) => ctx.finalScore >= 10000 },
+          { key: 'm1', text: 'スコア 150,000 以上でクリア', check: (ctx) => ctx.finalScore >= 150000 },
           { key: 'm2', text: '編成レアリティ合計 9 以下', check: (ctx) => ctx.deckStarSum <= 9 },
           { key: 'm3', text: '編成に「谷口」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('谷口')) }
         ]
@@ -982,7 +1015,7 @@
       {
         id: 3, moves: 18, type: 'color', color: COLOR_MAP.green, target: 30, label: '緑玉を 30個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 11,000 以上でクリア', check: (ctx) => ctx.finalScore >= 11000 },
+          { key: 'm1', text: 'スコア 155,000 以上でクリア', check: (ctx) => ctx.finalScore >= 155000 },
           { key: 'm2', text: '編成レアリティ合計 9 以下', check: (ctx) => ctx.deckStarSum <= 9 },
           { key: 'm3', text: '編成に「山﨑」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('山﨑')) }
         ]
@@ -990,7 +1023,7 @@
       {
         id: 4, moves: 20, type: 'totalGems', target: 90, label: 'パズル玉を合計 90個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 12,500 以上でクリア', check: (ctx) => ctx.finalScore >= 12500 },
+          { key: 'm1', text: 'スコア 160,000 以上でクリア', check: (ctx) => ctx.finalScore >= 160000 },
           { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
@@ -998,15 +1031,15 @@
       {
         id: 5, moves: 18, type: 'color', color: COLOR_MAP.blue, target: 32, label: '青玉を 32個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 13,000 以上でクリア', check: (ctx) => ctx.finalScore >= 13000 },
+          { key: 'm1', text: 'スコア 165,000 以上でクリア', check: (ctx) => ctx.finalScore >= 165000 },
           { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '編成に「山川」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('山川')) }
         ]
       },
       {
-        id: 6, moves: 20, type: 'score', target: 11000, label: 'スコア 11,000 到達',
+        id: 6, moves: 20, type: 'score', target: 165000, label: 'スコア 165,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 15,000 以上でクリア', check: (ctx) => ctx.finalScore >= 15000 },
+          { key: 'm1', text: 'スコア 170,000 以上でクリア', check: (ctx) => ctx.finalScore >= 170000 },
           { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '残り手数 3 以上でクリア', check: (ctx) => ctx.movesLeft >= 3 }
         ]
@@ -1014,7 +1047,7 @@
       {
         id: 7, moves: 20, type: 'color', color: COLOR_MAP.red, target: 34, label: '赤玉を 34個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 16,000 以上でクリア', check: (ctx) => ctx.finalScore >= 16000 },
+          { key: 'm1', text: 'スコア 175,000 以上でクリア', check: (ctx) => ctx.finalScore >= 175000 },
           { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '編成に「森田」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('森田')) }
         ]
@@ -1022,7 +1055,7 @@
       {
         id: 8, moves: 22, type: 'totalGems', target: 115, label: 'パズル玉を合計 115個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 17,500 以上でクリア', check: (ctx) => ctx.finalScore >= 17500 },
+          { key: 'm1', text: 'スコア 180,000 以上でクリア', check: (ctx) => ctx.finalScore >= 180000 },
           { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
@@ -1030,23 +1063,23 @@
       {
         id: 9, moves: 20, type: 'color', color: COLOR_MAP.yellow, target: 36, label: '黄玉を 36個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 18,500 以上でクリア', check: (ctx) => ctx.finalScore >= 18500 },
+          { key: 'm1', text: 'スコア 185,000 以上でクリア', check: (ctx) => ctx.finalScore >= 185000 },
           { key: 'm2', text: '編成レアリティ合計 12 以下', check: (ctx) => ctx.deckStarSum <= 12 },
           { key: 'm3', text: '編成に「守屋」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('守屋')) }
         ]
       },
       {
-        id: 10, moves: 22, type: 'score', target: 16000, label: 'スコア 16,000 到達',
+        id: 10, moves: 22, type: 'score', target: 190000, label: 'スコア 190,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 22,000 以上でクリア', check: (ctx) => ctx.finalScore >= 22000 },
+          { key: 'm1', text: 'スコア 200,000 以上でクリア', check: (ctx) => ctx.finalScore >= 200000 },
           { key: 'm2', text: '編成レアリティ合計 12 以下', check: (ctx) => ctx.deckStarSum <= 12 },
           { key: 'm3', text: '残り手数 3 以上でクリア', check: (ctx) => ctx.movesLeft >= 3 }
         ]
       },
       {
-        id: 11, moves: 20, type: 'score', target: 18000, label: 'スコア 18,000 到達',
+        id: 11, moves: 20, type: 'score', target: 200000, label: 'スコア 200,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 24,000 以上でクリア', check: (ctx) => ctx.finalScore >= 24000 },
+          { key: 'm1', text: 'スコア 210,000 以上でクリア', check: (ctx) => ctx.finalScore >= 210000 },
           { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '残り手数 3 以上でクリア', check: (ctx) => ctx.movesLeft >= 3 }
         ]
@@ -1054,7 +1087,7 @@
       {
         id: 12, moves: 20, type: 'color', color: COLOR_MAP.pink, target: 40, label: 'サクラピンク玉を 40個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 25,000 以上でクリア', check: (ctx) => ctx.finalScore >= 25000 },
+          { key: 'm1', text: 'スコア 210,000 以上でクリア', check: (ctx) => ctx.finalScore >= 210000 },
           { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '編成に「谷口」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('谷口')) }
         ]
@@ -1062,7 +1095,7 @@
       {
         id: 13, moves: 22, type: 'totalGems', target: 135, label: 'パズル玉を合計 135個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 26,000 以上でクリア', check: (ctx) => ctx.finalScore >= 26000 },
+          { key: 'm1', text: 'スコア 220,000 以上でクリア', check: (ctx) => ctx.finalScore >= 220000 },
           { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
@@ -1070,15 +1103,15 @@
       {
         id: 14, moves: 20, type: 'color', color: COLOR_MAP.green, target: 42, label: '緑玉を 42個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 27,000 以上でクリア', check: (ctx) => ctx.finalScore >= 27000 },
+          { key: 'm1', text: 'スコア 225,000 以上でクリア', check: (ctx) => ctx.finalScore >= 225000 },
           { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '編成に「山﨑」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('山﨑')) }
         ]
       },
       {
-        id: 15, moves: 22, type: 'score', target: 22000, label: 'スコア 22,000 到達',
+        id: 15, moves: 22, type: 'score', target: 230000, label: 'スコア 230,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 29,000 以上でクリア', check: (ctx) => ctx.finalScore >= 29000 },
+          { key: 'm1', text: 'スコア 240,000 以上でクリア', check: (ctx) => ctx.finalScore >= 240000 },
           { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '残り手数 3 以上でクリア', check: (ctx) => ctx.movesLeft >= 3 }
         ]
@@ -1086,7 +1119,7 @@
       {
         id: 16, moves: 22, type: 'color', color: COLOR_MAP.blue, target: 44, label: '青玉を 44個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 30,000 以上でクリア', check: (ctx) => ctx.finalScore >= 30000 },
+          { key: 'm1', text: 'スコア 245,000 以上でクリア', check: (ctx) => ctx.finalScore >= 245000 },
           { key: 'm2', text: '編成レアリティ合計 12 以下', check: (ctx) => ctx.deckStarSum <= 12 },
           { key: 'm3', text: '編成に「山川」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('山川')) }
         ]
@@ -1094,7 +1127,7 @@
       {
         id: 17, moves: 22, type: 'totalGems', target: 155, label: 'パズル玉を合計 155個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 31,000 以上でクリア', check: (ctx) => ctx.finalScore >= 31000 },
+          { key: 'm1', text: 'スコア 250,000 以上でクリア', check: (ctx) => ctx.finalScore >= 250000 },
           { key: 'm2', text: '編成レアリティ合計 12 以下', check: (ctx) => ctx.deckStarSum <= 12 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
@@ -1102,7 +1135,7 @@
       {
         id: 18, moves: 22, type: 'color', color: COLOR_MAP.red, target: 46, label: '赤玉を 46個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 32,000 以上でクリア', check: (ctx) => ctx.finalScore >= 32000 },
+          { key: 'm1', text: 'スコア 260,000 以上でクリア', check: (ctx) => ctx.finalScore >= 260000 },
           { key: 'm2', text: '編成レアリティ合計 13 以下', check: (ctx) => ctx.deckStarSum <= 13 },
           { key: 'm3', text: '編成に「森田」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('森田')) }
         ]
@@ -1110,15 +1143,15 @@
       {
         id: 19, moves: 24, type: 'color', color: COLOR_MAP.yellow, target: 48, label: '黄玉を 48個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 34,000 以上でクリア', check: (ctx) => ctx.finalScore >= 34000 },
+          { key: 'm1', text: 'スコア 270,000 以上でクリア', check: (ctx) => ctx.finalScore >= 270000 },
           { key: 'm2', text: '編成レアリティ合計 13 以下', check: (ctx) => ctx.deckStarSum <= 13 },
           { key: 'm3', text: '編成に「守屋」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('守屋')) }
         ]
       },
       {
-        id: 20, moves: 25, type: 'score', target: 30000, label: 'スコア 30,000 到達',
+        id: 20, moves: 25, type: 'score', target: 280000, label: 'スコア 280,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 40,000 以上でクリア', check: (ctx) => ctx.finalScore >= 40000 },
+          { key: 'm1', text: 'スコア 300,000 以上でクリア', check: (ctx) => ctx.finalScore >= 300000 },
           { key: 'm2', text: '編成レアリティ合計 14 以下', check: (ctx) => ctx.deckStarSum <= 14 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
@@ -1528,7 +1561,7 @@
     function getDeckScoreMultiplier() {
       const totalParam = getDeckTotalParam();
       const baseLine = 450;
-      return 1.0 + Math.max(0, (totalParam - baseLine) / 1000);
+      return 1.0 + Math.max(0, (totalParam - baseLine) / 800);
     }
 
     function getMissionContext(finalScoreOverride = null) {
@@ -1558,7 +1591,7 @@
 
     function calcChainScore(count) {
       if (count <= 0) return 0;
-      const unit = 100 + Math.max(0, count - 3) * 25;
+      const unit = 800 + Math.max(0, count - 3) * 200;
       return Math.round(count * unit * getDeckScoreMultiplier());
     }
 
@@ -1944,7 +1977,6 @@
       }, isSpecial ? 850 : 650);
     }
 
-    // スキルなし（none）のキャラはゲージを溜めずスキル玉も生成しない
     function chargeSkills(colorCounts, renderBoardAfterSpawn = false) {
       let spawnedAny = false;
       deck.forEach((member, idx) => {
@@ -2641,18 +2673,66 @@
       runGachaPull(11, PT_PER_11PULL, true);
     });
 
+    // 編成・育成画面（編成中を常に上部に表示＋レアリティ/レベル/パラメータ/色でソート）
     let tempDeckIds = [];
+    const deckSortSelectEl = document.getElementById('deck-sort-select');
+
+    deckSortSelectEl.addEventListener('change', () => {
+      renderDeckAndGrowthScreen(false);
+    });
+
+    function sortOwnedCardsForRoster(cards) {
+      const sortMode = deckSortSelectEl.value || 'rarity';
+      return [...cards].sort((a, b) => {
+        const aPicked = tempDeckIds.includes(a.id) ? 0 : 1;
+        const bPicked = tempDeckIds.includes(b.id) ? 0 : 1;
+        if (aPicked !== bPicked) return aPicked - bPicked;
+
+        if (aPicked === 0 && bPicked === 0) {
+          return tempDeckIds.indexOf(a.id) - tempDeckIds.indexOf(b.id);
+        }
+
+        const aParam = getCharParam(a);
+        const bParam = getCharParam(b);
+
+        if (sortMode === 'level') {
+          if (bParam.charLv !== aParam.charLv) return bParam.charLv - aParam.charLv;
+          return getStarNumeric(b.rarity) - getStarNumeric(a.rarity);
+        }
+        if (sortMode === 'param') {
+          if (bParam.param !== aParam.param) return bParam.param - aParam.param;
+          return getStarNumeric(b.rarity) - getStarNumeric(a.rarity);
+        }
+        if (sortMode === 'color') {
+          const ca = COLOR_SORT_ORDER[a.color] || 99;
+          const cb = COLOR_SORT_ORDER[b.color] || 99;
+          if (ca !== cb) return ca - cb;
+          return getStarNumeric(b.rarity) - getStarNumeric(a.rarity);
+        }
+
+        // デフォルト: レアリティ順
+        const starDiff = getStarNumeric(b.rarity) - getStarNumeric(a.rarity);
+        if (starDiff !== 0) return starDiff;
+        if (bParam.charLv !== aParam.charLv) return bParam.charLv - aParam.charLv;
+        return String(a.id).localeCompare(String(b.id));
+      });
+    }
 
     function renderDeckAndGrowthScreen(resetTemp = false) {
       updateHeaderUI();
       if (resetTemp) {
         tempDeckIds = [...saveData.deckIds];
       }
+      const countEl = document.getElementById('selected-deck-count');
+      if (countEl) countEl.textContent = tempDeckIds.length;
+
       const listEl = document.getElementById('deck-roster-list');
       listEl.innerHTML = '';
 
       const ownedCards = masterCards.filter(c => (saveData.cards[c.id]?.pullCount || 0) > 0);
-      ownedCards.forEach(card => {
+      const sortedCards = sortOwnedCardsForRoster(ownedCards);
+
+      sortedCards.forEach(card => {
         const prog = getCardProgress(card.id);
         const pInfo = getCharParam(card);
         const charExpTable = getCharExpTable(card);
