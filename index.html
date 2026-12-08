@@ -853,7 +853,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'sakura_no_mebuki_save_v6';
+    const STORAGE_KEY = 'sakura_no_mebuki_save_v7';
     const DECK_SIZE = 5;
     const ROWS = 9;
     const COLS = 9;
@@ -994,7 +994,6 @@
       return 1000;
     }
 
-    // クリアスコア・ミッションスコアの下限を 150,000 に設定
     const STAGES = [
       {
         id: 1, moves: 16, type: 'score', target: 150000, label: 'スコア 150,000 到達',
@@ -2000,10 +1999,20 @@
       }
     }
 
-    function getCenterIndices(maxLen, count) {
+    // 押したスキル玉の位置（center）を起点に、指定本数分の行・列を算出
+    function getAroundIndices(center, maxLen, count) {
       const clamped = Math.min(maxLen, Math.max(1, count));
-      const start = Math.floor((maxLen - clamped) / 2);
-      return Array.from({ length: clamped }, (_, i) => start + i);
+      const baseIndex = Math.min(maxLen - 1, Math.max(0, center));
+      const indices = [baseIndex];
+      let offset = 1;
+      while (indices.length < clamped && offset < maxLen) {
+        const nextPos = baseIndex + offset;
+        const prevPos = baseIndex - offset;
+        if (nextPos < maxLen && !indices.includes(nextPos)) indices.push(nextPos);
+        if (indices.length < clamped && prevPos >= 0 && !indices.includes(prevPos)) indices.push(prevPos);
+        offset++;
+      }
+      return indices;
     }
 
     function activateSkillFromOrb(orbR, orbC, deckIndex) {
@@ -2147,8 +2156,8 @@
 
         const targets = [];
         const colorCounts = {};
-        const targetRows = member.skillType === 'clearRows' ? getCenterIndices(ROWS, info.rows) : [];
-        const targetCols = member.skillType === 'clearCols' ? getCenterIndices(COLS, info.cols) : [];
+        const targetRows = member.skillType === 'clearRows' ? getAroundIndices(orbR, ROWS, info.rows) : [];
+        const targetCols = member.skillType === 'clearCols' ? getAroundIndices(orbC, COLS, info.cols) : [];
 
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
@@ -2673,7 +2682,6 @@
       runGachaPull(11, PT_PER_11PULL, true);
     });
 
-    // 編成・育成画面（編成中を常に上部に表示＋レアリティ/レベル/パラメータ/色でソート）
     let tempDeckIds = [];
     const deckSortSelectEl = document.getElementById('deck-sort-select');
 
@@ -2710,7 +2718,6 @@
           return getStarNumeric(b.rarity) - getStarNumeric(a.rarity);
         }
 
-        // デフォルト: レアリティ順
         const starDiff = getStarNumeric(b.rarity) - getStarNumeric(a.rarity);
         if (starDiff !== 0) return starDiff;
         if (bParam.charLv !== aParam.charLv) return bParam.charLv - aParam.charLv;
