@@ -853,7 +853,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'sakura_no_mebuki_save_v9';
+    const STORAGE_KEY = 'sakura_no_mebuki_save_v10';
     const DECK_SIZE = 5;
     const ROWS = 9;
     const COLS = 9;
@@ -1329,7 +1329,6 @@
       return getSkillGrowthState(card).currentGauge;
     }
 
-    // spawnBomb: スキル玉を中心に上下左右3マス分（7×7）を基準として計算
     function getLeveledSkillInfo(card) {
       if (isNoSkillType(card.skillType)) {
         return { desc: 'スキルなし', isSpecial: false };
@@ -1356,13 +1355,12 @@
       }
       if (card.skillType === 'spawnBomb') {
         const rawSize = parseInt(params[0] || '', 10);
-        // 中心から上下左右3マスずつ（1辺7マス＝7×7）を基準とし、指定がある場合は3以上の値を尊重
         const baseSize = Number.isFinite(rawSize) && rawSize > 3 ? Math.min(9, rawSize) : 7;
         const areaSize = Math.min(9, baseSize + perfStep * 2);
         const radius = Math.floor(areaSize / 2);
         const minOffset = -radius;
         const maxOffset = radius;
-        const areaText = `${areaSize}×${areaSize}`;
+        const areaText = `半径${radius}×${radius}`;
         return { desc: `周囲${areaText}消去`, areaSize, minOffset, maxOffset, areaText, isSpecial: true };
       }
       if (card.skillType === 'convert') {
