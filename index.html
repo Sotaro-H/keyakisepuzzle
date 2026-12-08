@@ -209,7 +209,7 @@
       100% { transform: scale(1); }
     }
 
-    /* 5人デッキエリア（画像大きめ・補足テキストなし） */
+    /* 5人デッキエリア */
     #deck-area {
       display: flex;
       gap: 5px;
@@ -773,9 +773,12 @@
       </div>
     </div>
 
-    <div style="margin-top:8px; display:flex; gap:8px;">
+    <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
       <button id="retry-stage-btn" type="button">ステージやり直し</button>
+      <button id="export-save-btn" type="button">セーブ書出</button>
+      <button id="import-save-btn" type="button">セーブ読込</button>
       <button id="reset-save-btn" type="button">セーブ初期化</button>
+      <input id="import-save-file" type="file" accept="application/json,.json" style="display:none;">
     </div>
   </div>
 
@@ -853,7 +856,20 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'sakura_no_mebuki_save_v10';
+    // コード更新でデータが消えないよう固定キーを使用（過去v1〜v10キーからも自動引き継ぎ）
+    const STORAGE_KEY = 'sakura_no_mebuki_save_fixed';
+    const LEGACY_STORAGE_KEYS = [
+      'sakura_no_mebuki_save_v10',
+      'sakura_no_mebuki_save_v9',
+      'sakura_no_mebuki_save_v8',
+      'sakura_no_mebuki_save_v7',
+      'sakura_no_mebuki_save_v6',
+      'sakura_no_mebuki_save_v5',
+      'sakura_no_mebuki_save_v4',
+      'sakura_no_mebuki_save_v3',
+      'sakura_no_mebuki_save_v2',
+      'sakura_no_mebuki_save_v1'
+    ];
     const DECK_SIZE = 5;
     const ROWS = 9;
     const COLS = 9;
@@ -1205,6 +1221,30 @@
       cards: {}
     };
 
+    function normalizeSaveObject(parsed) {
+      if (!parsed || typeof parsed !== 'object') return null;
+      const normalizedCards = {};
+      if (parsed.cards && typeof parsed.cards === 'object') {
+        Object.entries(parsed.cards).forEach(([id, entry]) => {
+          if (!entry || typeof entry !== 'object') return;
+          normalizedCards[id] = {
+            pullCount: Math.max(0, Number(entry.pullCount) || 0),
+            skillPt: Math.max(0, Number(entry.skillPt) || 0),
+            charExp: Math.max(0, Number(entry.charExp) || 0)
+          };
+        });
+      }
+      return {
+        pt: Math.max(0, Number(parsed.pt) || 0),
+        clearedStageIds: Array.isArray(parsed.clearedStageIds) ? parsed.clearedStageIds.map(Number).filter(n => n > 0) : [],
+        claimedSetBonuses: Array.isArray(parsed.claimedSetBonuses) ? parsed.claimedSetBonuses.map(Number).filter(n => n > 0) : [],
+        claimedSubMissions: parsed.claimedSubMissions && typeof parsed.claimedSubMissions === 'object' ? parsed.claimedSubMissions : {},
+        selectedStageId: Math.max(1, Number(parsed.selectedStageId) || 1),
+        deckIds: Array.isArray(parsed.deckIds) ? parsed.deckIds.map(String) : [],
+        cards: normalizedCards
+      };
+    }
+
     function pickRandomCards(pool, count) {
       const copy = [...pool];
       for (let i = copy.length - 1; i > 0; i--) {
@@ -1239,18 +1279,25 @@
 
     function loadSave() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        saveData = {
-          ...saveData,
-          ...parsed,
-          clearedStageIds: Array.isArray(parsed.clearedStageIds) ? parsed.clearedStageIds : [],
-          claimedSetBonuses: Array.isArray(parsed.claimedSetBonuses) ? parsed.claimedSetBonuses : [],
-          claimedSubMissions: parsed.claimedSubMissions && typeof parsed.claimedSubMissions === 'object' ? parsed.claimedSubMissions : {},
-          deckIds: Array.isArray(parsed.deckIds) ? parsed.deckIds : [],
-          cards: parsed.cards && typeof parsed.cards === 'object' ? parsed.cards : {}
-        };
+        const directRaw = localStorage.getItem(STORAGE_KEY);
+        if (directRaw) {
+          const norm = normalizeSaveObject(JSON.parse(directRaw));
+          if (norm) {
+            saveData = norm;
+            return;
+          }
+        }
+        // 過去のバージョンキー（v10〜v1）にデータがあれば自動引き継ぎ
+        for (const legacyKey of LEGACY_STORAGE_KEYS) {
+          const legacyRaw = localStorage.getItem(legacyKey);
+          if (!legacyRaw) continue;
+          const norm = normalizeSaveObject(JSON.parse(legacyRaw));
+          if (norm) {
+            saveData = norm;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+            return;
+          }
+        }
       } catch (e) {}
     }
 
@@ -2867,9 +2914,56 @@
       if (!isAnimating) startStage();
     });
 
+    // セーブ書き出し（JSONダウンロード）
+    document.getElementById('export-save-btn').addEventListener('click', () => {
+      try {
+        const blob = new Blob([JSON.stringify(saveData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'sakura_no_mebuki_save.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        alert('セーブデータの書き出しに失敗しました。');
+      }
+    });
+
+    // セーブ読み込み（JSONファイル選択）
+    const importSaveFileEl = document.getElementById('import-save-file');
+    document.getElementById('import-save-btn').addEventListener('click', () => {
+      importSaveFileEl.value = '';
+      importSaveFileEl.click();
+    });
+
+    importSaveFileEl.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const norm = normalizeSaveObject(JSON.parse(String(reader.result || '')));
+          if (!norm) {
+            alert('有効なセーブデータではありません。');
+            return;
+          }
+          saveData = norm;
+          persistSave();
+          startStage();
+          alert('セーブデータを読み込みました。');
+        } catch (err) {
+          alert('ファイルの読み込みに失敗しました。');
+        }
+      };
+      reader.readAsText(file);
+    });
+
     document.getElementById('reset-save-btn').addEventListener('click', () => {
       if (!confirm('セーブデータ（ポイント・所持カード・ステージ進行）を初期化しますか？')) return;
       localStorage.removeItem(STORAGE_KEY);
+      LEGACY_STORAGE_KEYS.forEach(k => localStorage.removeItem(k));
       location.reload();
     });
 
