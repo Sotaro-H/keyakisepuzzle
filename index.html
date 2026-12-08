@@ -87,6 +87,14 @@
     button.accent:hover:not(:disabled) {
       background: #d15682;
     }
+    button.danger {
+      background: #e74c3c;
+      color: #fff;
+      border-color: #c0392b;
+    }
+    button.danger:hover:not(:disabled) {
+      background: #c0392b;
+    }
     button.active-tab {
       background: #2c3e50;
       color: #fff;
@@ -705,6 +713,26 @@
       color: #555;
       margin-right: 4px;
     }
+
+    /* 設定画面カード */
+    .setting-section {
+      border: 1px solid #e5d5dc;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fcfafb;
+    }
+    .setting-title {
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    .setting-desc {
+      font-size: 11px;
+      color: #555;
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
   </style>
 </head>
 <body>
@@ -729,6 +757,7 @@
     <button id="tab-stage-btn" type="button">ステージ選択</button>
     <button id="tab-gacha-btn" type="button" class="accent">ガチャ画面</button>
     <button id="tab-deck-btn" type="button">編成・育成</button>
+    <button id="tab-settings-btn" type="button">設定</button>
   </div>
 
   <!-- 1. パズル画面 -->
@@ -775,10 +804,6 @@
 
     <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
       <button id="retry-stage-btn" type="button">ステージやり直し</button>
-      <button id="export-save-btn" type="button">セーブ書出</button>
-      <button id="import-save-btn" type="button">セーブ読込</button>
-      <button id="reset-save-btn" type="button">セーブ初期化</button>
-      <input id="import-save-file" type="file" accept="application/json,.json" style="display:none;">
     </div>
   </div>
 
@@ -855,8 +880,35 @@
     </div>
   </div>
 
+  <!-- 5. 設定画面（セーブ書き出し・読み込み・初期化） -->
+  <div id="screen-settings" class="screen">
+    <div class="panel-box">
+      <div class="panel-heading">
+        <span>設定（セーブデータ管理）</span>
+      </div>
+
+      <div class="setting-section">
+        <div class="setting-title">セーブ書き出し</div>
+        <div class="setting-desc">現在のポイント・所持カード・キャラLv・スキルLv・ステージ進行状況を JSON ファイルとして保存します。</div>
+        <button id="export-save-btn" type="button" class="primary">セーブデータを書き出す</button>
+      </div>
+
+      <div class="setting-section">
+        <div class="setting-title">セーブ読み込み</div>
+        <div class="setting-desc">書き出した JSON ファイルを選択して、セーブデータを復元します。</div>
+        <button id="import-save-btn" type="button">セーブデータを読み込む</button>
+        <input id="import-save-file" type="file" accept="application/json,.json" style="display:none;">
+      </div>
+
+      <div class="setting-section">
+        <div class="setting-title">セーブ初期化</div>
+        <div class="setting-desc">保存されているすべてのセーブデータを削除し、初期状態に戻します。</div>
+        <button id="reset-save-btn" type="button" class="danger">セーブデータを初期化する</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    // コード更新でデータが消えないよう固定キーを使用（過去v1〜v10キーからも自動引き継ぎ）
     const STORAGE_KEY = 'sakura_no_mebuki_save_fixed';
     const LEGACY_STORAGE_KEYS = [
       'sakura_no_mebuki_save_v10',
@@ -1196,7 +1248,7 @@
     let masterCards = [
       { pack: '1a', id: '1101', name: '［愛MUSTBE］谷口愛季', short: 'MB谷口', rarity: '★★★★', rate: 1, color: COLOR_MAP.pink,   imageUrl: './images/1a_ssr_taniguchi.jpg', skillIconUrl: '', initGauge: 16, minGauge: 12, skillType: 'clearCols',       skillParam: '2', baseParam: 155, maxLv: 45 },
       { pack: '1a', id: '1102', name: '［愛MUSTBE］山川宇衣', short: 'MB山川', rarity: '★★★',  rate: 2, color: COLOR_MAP.blue,   imageUrl: './images/1a_ssr_yamakawa.jpg',  skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'convert',           skillParam: 'blue,8', baseParam: 135, maxLv: 40 },
-      { pack: '1a', id: '1103', name: '［愛MUSTBE］山﨑天',   short: 'MB山﨑', rarity: '★★★',  rate: 2, color: COLOR_MAP.green,  imageUrl: './images/1a_ssr_yamasaki.jpg',  skillIconUrl: '', initGauge: 18, minGauge: 14, skillType: 'spawnBomb',         skillParam: '7', baseParam: 145, maxLv: 40 },
+      { pack: '1a', id: '1103', name: '［愛MUSTBE］山﨑天',   short: 'MB山﨑', rarity: '★★★',  rate: 2, color: COLOR_MAP.green,  imageUrl: './images/1a_ssr_yamasaki.jpg',  skillIconUrl: '', initGauge: 18, minGauge: 14, skillType: 'spawnBomb',         skillParam: '3', baseParam: 145, maxLv: 40 },
       { pack: '1a', id: '1104', name: '［愛MUSTBE］森田ひかる', short: 'MB森田', rarity: '★★★',  rate: 2, color: COLOR_MAP.red,    imageUrl: './images/1a_ssr_morita.jpg',    skillIconUrl: '', initGauge: 18, minGauge: 14, skillType: 'boostDrop',         skillParam: 'red,4', baseParam: 140, maxLv: 40 },
       { pack: '1a', id: '1105', name: '［愛MUSTBE］守屋麗奈', short: 'MB守屋', rarity: '★★★',  rate: 2, color: COLOR_MAP.yellow, imageUrl: './images/1a_ssr_moriya.jpg',    skillIconUrl: '', initGauge: 15, minGauge: 11, skillType: 'clearColor',        skillParam: 'yellow', baseParam: 140, maxLv: 40 },
       { pack: '1a', id: '1106', name: '[★★]谷口愛季',         short: '★2谷口', rarity: '★★',   rate: 4, color: COLOR_MAP.pink,   imageUrl: '',                              skillIconUrl: '', initGauge: 14, minGauge: 10, skillType: 'clearRows',         skillParam: '1', baseParam: 115, maxLv: 35 },
@@ -1207,7 +1259,7 @@
       { pack: '1a', id: '1111', name: '[★]谷口愛季',          short: '★1谷口', rarity: '★',    rate: 8, color: COLOR_MAP.pink,   imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'convert',           skillParam: 'pink,4', baseParam: 90, maxLv: 30 },
       { pack: '1a', id: '1112', name: '[★]山川宇衣',          short: '★1山川', rarity: '★',    rate: 8, color: COLOR_MAP.blue,   imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'clearCols',         skillParam: '1', baseParam: 90, maxLv: 30 },
       { pack: '1a', id: '1113', name: '[★]山﨑天',            short: '★1山﨑', rarity: '★',    rate: 8, color: COLOR_MAP.green,  imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'clearRows',         skillParam: '1', baseParam: 90, maxLv: 30 },
-      { pack: '1a', id: '1114', name: '[★]森田ひかる',        short: '★1森田', rarity: '★',    rate: 8, color: COLOR_MAP.red,    imageUrl: '',                              skillIconUrl: '', initGauge: 13, minGauge: 9,  skillType: 'spawnBomb',         skillParam: '7', baseParam: 95, maxLv: 30 },
+      { pack: '1a', id: '1114', name: '[★]森田ひかる',        short: '★1森田', rarity: '★',    rate: 8, color: COLOR_MAP.red,    imageUrl: '',                              skillIconUrl: '', initGauge: 13, minGauge: 9,  skillType: 'spawnBomb',         skillParam: '2', baseParam: 95, maxLv: 30 },
       { pack: '1a', id: '1115', name: '[★]守屋麗奈',          short: '★1守屋', rarity: '★',    rate: 8, color: COLOR_MAP.yellow, imageUrl: '',                              skillIconUrl: '', initGauge: 12, minGauge: 8,  skillType: 'none',              skillParam: '', baseParam: 115, maxLv: 30 }
     ];
 
@@ -1287,7 +1339,6 @@
             return;
           }
         }
-        // 過去のバージョンキー（v10〜v1）にデータがあれば自動引き継ぎ
         for (const legacyKey of LEGACY_STORAGE_KEYS) {
           const legacyRaw = localStorage.getItem(legacyKey);
           if (!legacyRaw) continue;
@@ -1376,6 +1427,7 @@
       return getSkillGrowthState(card).currentGauge;
     }
 
+    // spawnBomb: skillparam の数値を1辺サイズ（2×2, 3×3, 4×4 など）としてそのまま使用
     function getLeveledSkillInfo(card) {
       if (isNoSkillType(card.skillType)) {
         return { desc: 'スキルなし', isSpecial: false };
@@ -1402,12 +1454,11 @@
       }
       if (card.skillType === 'spawnBomb') {
         const rawSize = parseInt(params[0] || '', 10);
-        const baseSize = Number.isFinite(rawSize) && rawSize > 3 ? Math.min(9, rawSize) : 7;
-        const areaSize = Math.min(9, baseSize + perfStep * 2);
-        const radius = Math.floor(areaSize / 2);
-        const minOffset = -radius;
-        const maxOffset = radius;
-        const areaText = `半径${radius}×${radius}`;
+        const baseSize = Number.isFinite(rawSize) && rawSize >= 2 ? Math.min(9, rawSize) : 3;
+        const areaSize = Math.min(9, baseSize + perfStep);
+        const minOffset = -Math.floor((areaSize - 1) / 2);
+        const maxOffset = Math.floor(areaSize / 2);
+        const areaText = `${areaSize}×${areaSize}`;
         return { desc: `周囲${areaText}消去`, areaSize, minOffset, maxOffset, areaText, isSpecial: true };
       }
       if (card.skillType === 'convert') {
@@ -1455,7 +1506,7 @@
           if (!isNoSkillType(skillType) && !skillParam) {
             if (skillType === 'clearCols' || skillType === 'clearRows') skillParam = '1';
             else if (skillType === 'clearColor') skillParam = color;
-            else if (skillType === 'spawnBomb') skillParam = '7';
+            else if (skillType === 'spawnBomb') skillParam = '3';
             else if (skillType === 'convert') skillParam = `${color},6`;
             else if (skillType === 'boostDrop') skillParam = `${color},3`;
             else if (skillType === 'chargeOtherSkills') skillParam = '3';
@@ -1515,13 +1566,15 @@
       puzzle: document.getElementById('screen-puzzle'),
       stage: document.getElementById('screen-stage'),
       gacha: document.getElementById('screen-gacha'),
-      deck: document.getElementById('screen-deck')
+      deck: document.getElementById('screen-deck'),
+      settings: document.getElementById('screen-settings')
     };
     const navButtons = {
       puzzle: document.getElementById('tab-puzzle-btn'),
       stage: document.getElementById('tab-stage-btn'),
       gacha: document.getElementById('tab-gacha-btn'),
-      deck: document.getElementById('tab-deck-btn')
+      deck: document.getElementById('tab-deck-btn'),
+      settings: document.getElementById('tab-settings-btn')
     };
 
     function showScreen(name) {
@@ -1544,6 +1597,7 @@
     navButtons.stage.addEventListener('click', () => showScreen('stage'));
     navButtons.gacha.addEventListener('click', () => showScreen('gacha'));
     navButtons.deck.addEventListener('click', () => showScreen('deck'));
+    navButtons.settings.addEventListener('click', () => showScreen('settings'));
 
     function updateHeaderUI() {
       document.getElementById('nav-pt').textContent = saveData.pt.toLocaleString();
@@ -2914,7 +2968,6 @@
       if (!isAnimating) startStage();
     });
 
-    // セーブ書き出し（JSONダウンロード）
     document.getElementById('export-save-btn').addEventListener('click', () => {
       try {
         const blob = new Blob([JSON.stringify(saveData, null, 2)], { type: 'application/json' });
@@ -2931,7 +2984,6 @@
       }
     });
 
-    // セーブ読み込み（JSONファイル選択）
     const importSaveFileEl = document.getElementById('import-save-file');
     document.getElementById('import-save-btn').addEventListener('click', () => {
       importSaveFileEl.value = '';
