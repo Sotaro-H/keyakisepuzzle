@@ -1437,6 +1437,7 @@
       return getSkillGrowthState(card).currentGauge;
     }
 
+    // spawnBomb: skillparam に 3 を入れたときスキル玉を中心に上下左右3マスずつ（7×7）消える
     function getLeveledSkillInfo(card) {
       if (isNoSkillType(card.skillType)) {
         return { desc: 'スキルなし', isSpecial: false };
@@ -1462,11 +1463,12 @@
         return { desc: `${label}全消去`, targetColor: col, isSpecial: false };
       }
       if (card.skillType === 'spawnBomb') {
-        const rawSize = parseInt(params[0] || '', 10);
-        const baseSize = Number.isFinite(rawSize) && rawSize >= 2 ? Math.min(9, rawSize) : 3;
-        const areaSize = Math.min(9, baseSize + perfStep);
-        const minOffset = -Math.floor((areaSize - 1) / 2);
-        const maxOffset = Math.floor(areaSize / 2);
+        const rawRadius = parseInt(params[0] || '', 10);
+        const baseRadius = Number.isFinite(rawRadius) && rawRadius >= 1 ? Math.min(4, rawRadius) : 3;
+        const radius = Math.min(4, baseRadius + perfStep);
+        const minOffset = -radius;
+        const maxOffset = radius;
+        const areaSize = radius * 2 + 1;
         const areaText = `${areaSize}×${areaSize}`;
         return { desc: `周囲${areaText}消去`, areaSize, minOffset, maxOffset, areaText, isSpecial: true };
       }
