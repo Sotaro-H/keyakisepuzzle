@@ -217,6 +217,28 @@
       100% { transform: scale(1); }
     }
 
+    /* パズル画面のクイックデッキ切替バー */
+    #quick-deck-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      font-weight: bold;
+    }
+    #quick-deck-select {
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid #d5b8c4;
+      background: #fff;
+      font-size: 11px;
+      font-weight: bold;
+      color: #222;
+    }
+
     /* 5人デッキエリア */
     #deck-area {
       display: flex;
@@ -596,6 +618,76 @@
       object-fit: cover;
     }
 
+    /* ガチャ収録内容＆所持状況リスト */
+    .gacha-pool-box {
+      margin-top: 14px;
+      border-top: 1px solid #e5d5dc;
+      padding-top: 12px;
+    }
+    .gacha-pool-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .gacha-pool-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .gacha-pool-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid #e2e6ea;
+      border-radius: 8px;
+      padding: 6px 8px;
+      background: #fcfafb;
+      font-size: 11px;
+    }
+    .gacha-pool-item.owned {
+      border-color: #27ae60;
+      background: #f4fbf7;
+    }
+    .pool-mini-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-size: 9px;
+      font-weight: bold;
+      color: #fff;
+    }
+    .pool-mini-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .owned-badge {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: bold;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-top: 2px;
+    }
+    .owned-badge.yes {
+      background: #d4efdf;
+      color: #1e8449;
+    }
+    .owned-badge.no {
+      background: #eaecee;
+      color: #666;
+    }
+
     /* 最高レア初ゲット特別演出オーバーレイ */
     #top-star-first-overlay {
       display: none;
@@ -659,7 +751,34 @@
       object-fit: cover;
     }
 
-    /* 編成・育成コントロール＆カードリスト */
+    /* 5デッキスロットセレクタ＆編成・育成コントロール */
+    .deck-slots-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .deck-slot-btn {
+      padding: 6px 4px;
+      font-size: 10.5px;
+      border-radius: 8px;
+      border: 1.5px solid #d5b8c4;
+      background: #fff9fb;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deck-slot-btn.active-slot {
+      background: #e86f9a;
+      color: #fff;
+      border-color: #c24b77;
+    }
+    .deck-slot-btn.has-cards:not(.active-slot) {
+      border-color: #3498db;
+      background: #f4faff;
+    }
+
     .deck-controls-bar {
       display: flex;
       align-items: center;
@@ -671,6 +790,20 @@
       background: #f8f9fa;
       border-radius: 8px;
       border: 1px solid #e2e6ea;
+    }
+    .deck-sub-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .deck-name-input {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 12px;
+      width: 150px;
     }
     .card-row {
       display: flex;
@@ -781,6 +914,13 @@
     <div id="sub-missions-bar"></div>
 
     <div id="sub-banner"></div>
+
+    <!-- 登録デッキ切替バー -->
+    <div id="quick-deck-bar">
+      <label for="quick-deck-select">登録デッキ:</label>
+      <select id="quick-deck-select"></select>
+    </div>
+
     <div id="deck-area"></div>
 
     <div id="board-wrapper">
@@ -823,7 +963,7 @@
     </div>
   </div>
 
-  <!-- 3. 専用ガチャ画面（Pt直接消費） -->
+  <!-- 3. 専用ガチャ画面（Pt直接消費＋収録内容・所持状況） -->
   <div id="screen-gacha" class="screen">
     <div class="panel-box">
       <div class="panel-heading">
@@ -846,19 +986,39 @@
       </div>
 
       <div id="gacha-results"></div>
+
+      <!-- 収録内容＆所持状況 -->
+      <div class="gacha-pool-box">
+        <div class="gacha-pool-header">
+          <span>収録内容・所持状況</span>
+          <span id="gacha-pool-summary" style="font-size:11px; color:#555;">所持 0 / 0 種</span>
+        </div>
+        <div id="gacha-pool-list" class="gacha-pool-list"></div>
+      </div>
     </div>
   </div>
 
-  <!-- 4. 編成・キャラLv・スキル育成画面 -->
+  <!-- 4. 編成・キャラLv・スキル育成画面（5デッキ登録対応） -->
   <div id="screen-deck" class="screen">
     <div class="panel-box">
       <div class="panel-heading">
-        <span>デッキ編成（5人選択）＆ キャラLv・スキル育成</span>
-        <button id="save-deck-btn" type="button" class="primary">この5人で編成確定</button>
+        <span>デッキ編成（最大5デッキ / 各5人）＆ キャラLv・スキル育成</span>
+        <button id="save-deck-btn" type="button" class="primary">このデッキを保存・確定</button>
       </div>
       <div style="font-size:11px; color:#555; margin-bottom:8px; line-height:1.5;">
-        ・キャラLv上限：<strong>★★★★ Lv.45 / ★★★ Lv.40 / ★★ Lv.35 / ★ Lv.30</strong>（クリア経験値＋Pt投入で上昇し、編成パラメータ合計が高いほどスコアアップ）。<br>
-        ・スキルLv上限：<strong>Lv.10</strong>（ダブりpt＋Pt投入で上昇。効果上昇とゲージ短縮が交互に進み、<code>none</code>はスキルなし）。
+        ・デッキは<strong>5個まで登録</strong>できます。スロット（デッキ1〜5）を選んで5人を編成し、「このデッキを保存・確定」を押してください。<br>
+        ・キャラLv上限：<strong>★★★★ Lv.45 / ★★★ Lv.40 / ★★ Lv.35 / ★ Lv.30</strong> ／ スキルLv上限：<strong>Lv.10</strong>（<code>none</code>はスキルなし）。
+      </div>
+
+      <!-- 5つのデッキスロット -->
+      <div id="deck-slots-strip" class="deck-slots-strip"></div>
+
+      <!-- 選択中デッキの名称変更・複製・クリア -->
+      <div class="deck-sub-actions">
+        <label for="deck-name-input" style="font-size:11px; font-weight:bold;">デッキ名:</label>
+        <input id="deck-name-input" type="text" class="deck-name-input" maxlength="20" placeholder="デッキ名">
+        <button id="copy-deck-btn" type="button">他枠へ複製</button>
+        <button id="clear-deck-btn" type="button">この枠を空にする</button>
       </div>
 
       <div class="deck-controls-bar">
@@ -889,7 +1049,7 @@
 
       <div class="setting-section">
         <div class="setting-title">セーブ書き出し</div>
-        <div class="setting-desc">現在のポイント・所持カード・キャラLv・スキルLv・ステージ進行状況を JSON ファイルとして保存します。</div>
+        <div class="setting-desc">現在のポイント・所持カード・登録デッキ（最大5個）・キャラLv・スキルLv・ステージ進行状況を JSON ファイルとして保存します。</div>
         <button id="export-save-btn" type="button" class="primary">セーブデータを書き出す</button>
       </div>
 
@@ -925,6 +1085,7 @@
     const EXCLUDED_GACHA_PACKS = ['星1固定', '非ガチャ', '配布'];
 
     const DECK_SIZE = 5;
+    const MAX_SAVED_DECKS = 5;
     const ROWS = 11;
     const COLS = 11;
     const MAX_BOMB_RADIUS = 4;
@@ -1093,9 +1254,9 @@
         ]
       },
       {
-        id: 2, moves: 18, type: 'score', target: 205000, label: 'スコア 205,000 到達',
+        id: 2, moves: 18, type: 'color', color: COLOR_MAP.pink, target: 35, label: 'サクラピンク玉を 35個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 255,000 以上でクリア', check: (ctx) => ctx.finalScore >= 255000 },
+          { key: 'm1', text: 'スコア 250,000 以上でクリア', check: (ctx) => ctx.finalScore >= 250000 },
           { key: 'm2', text: '編成レアリティ合計 9 以下', check: (ctx) => ctx.deckStarSum <= 9 },
           { key: 'm3', text: '編成に「谷口」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('谷口')) }
         ]
@@ -1103,15 +1264,15 @@
       {
         id: 3, moves: 18, type: 'score', target: 210000, label: 'スコア 210,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 260,000 以上でクリア', check: (ctx) => ctx.finalScore >= 260000 },
+          { key: 'm1', text: 'スコア 255,000 以上でクリア', check: (ctx) => ctx.finalScore >= 255000 },
           { key: 'm2', text: '編成レアリティ合計 9 以下', check: (ctx) => ctx.deckStarSum <= 9 },
           { key: 'm3', text: '編成に「山﨑」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('山﨑')) }
         ]
       },
       {
-        id: 4, moves: 20, type: 'score', target: 215000, label: 'スコア 215,000 到達',
+        id: 4, moves: 20, type: 'color', color: COLOR_MAP.green, target: 38, label: '緑玉を 38個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 265,000 以上でクリア', check: (ctx) => ctx.finalScore >= 265000 },
+          { key: 'm1', text: 'スコア 260,000 以上でクリア', check: (ctx) => ctx.finalScore >= 260000 },
           { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
@@ -1119,15 +1280,15 @@
       {
         id: 5, moves: 18, type: 'score', target: 220000, label: 'スコア 220,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 270,000 以上でクリア', check: (ctx) => ctx.finalScore >= 270000 },
+          { key: 'm1', text: 'スコア 265,000 以上でクリア', check: (ctx) => ctx.finalScore >= 265000 },
           { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '編成に「山川」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('山川')) }
         ]
       },
       {
-        id: 6, moves: 20, type: 'score', target: 225000, label: 'スコア 225,000 到達',
+        id: 6, moves: 20, type: 'color', color: COLOR_MAP.blue, target: 40, label: '青玉を 40個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 275,000 以上でクリア', check: (ctx) => ctx.finalScore >= 275000 },
+          { key: 'm1', text: 'スコア 270,000 以上でクリア', check: (ctx) => ctx.finalScore >= 270000 },
           { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '残り手数 3 以上でクリア', check: (ctx) => ctx.movesLeft >= 3 }
         ]
@@ -1135,15 +1296,15 @@
       {
         id: 7, moves: 20, type: 'score', target: 230000, label: 'スコア 230,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 280,000 以上でクリア', check: (ctx) => ctx.finalScore >= 280000 },
+          { key: 'm1', text: 'スコア 275,000 以上でクリア', check: (ctx) => ctx.finalScore >= 275000 },
           { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '編成に「森田」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('森田')) }
         ]
       },
       {
-        id: 8, moves: 22, type: 'score', target: 235000, label: 'スコア 235,000 到達',
+        id: 8, moves: 22, type: 'color', color: COLOR_MAP.red, target: 42, label: '赤玉を 42個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 285,000 以上でクリア', check: (ctx) => ctx.finalScore >= 285000 },
+          { key: 'm1', text: 'スコア 280,000 以上でクリア', check: (ctx) => ctx.finalScore >= 280000 },
           { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
@@ -1151,15 +1312,15 @@
       {
         id: 9, moves: 20, type: 'score', target: 240000, label: 'スコア 240,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 290,000 以上でクリア', check: (ctx) => ctx.finalScore >= 290000 },
+          { key: 'm1', text: 'スコア 285,000 以上でクリア', check: (ctx) => ctx.finalScore >= 285000 },
           { key: 'm2', text: '編成レアリティ合計 12 以下', check: (ctx) => ctx.deckStarSum <= 12 },
           { key: 'm3', text: '編成に「守屋」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('守屋')) }
         ]
       },
       {
-        id: 10, moves: 22, type: 'score', target: 245000, label: 'スコア 245,000 到達',
+        id: 10, moves: 22, type: 'color', color: COLOR_MAP.yellow, target: 45, label: '黄玉を 45個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 300,000 以上でクリア', check: (ctx) => ctx.finalScore >= 300000 },
+          { key: 'm1', text: 'スコア 290,000 以上でクリア', check: (ctx) => ctx.finalScore >= 290000 },
           { key: 'm2', text: '編成レアリティ合計 12 以下', check: (ctx) => ctx.deckStarSum <= 12 },
           { key: 'm3', text: '残り手数 3 以上でクリア', check: (ctx) => ctx.movesLeft >= 3 }
         ]
@@ -1167,84 +1328,96 @@
       {
         id: 11, moves: 20, type: 'score', target: 250000, label: 'スコア 250,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 310,000 以上でクリア', check: (ctx) => ctx.finalScore >= 310000 },
+          { key: 'm1', text: 'スコア 300,000 以上でクリア', check: (ctx) => ctx.finalScore >= 300000 },
           { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '残り手数 3 以上でクリア', check: (ctx) => ctx.movesLeft >= 3 }
         ]
       },
       {
-        id: 12, moves: 20, type: 'score', target: 255000, label: 'スコア 255,000 到達',
+        id: 12, moves: 20, type: 'color', color: COLOR_MAP.pink, target: 46, label: 'サクラピンク玉を 46個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 315,000 以上でクリア', check: (ctx) => ctx.finalScore >= 315000 },
+          { key: 'm1', text: 'スコア 305,000 以上でクリア', check: (ctx) => ctx.finalScore >= 305000 },
           { key: 'm2', text: '編成レアリティ合計 10 以下', check: (ctx) => ctx.deckStarSum <= 10 },
           { key: 'm3', text: '編成に「谷口」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('谷口')) }
         ]
       },
       {
-        id: 13, moves: 22, type: 'score', target: 260000, label: 'スコア 260,000 到達',
+        id: 13, moves: 22, type: 'score', target: 255000, label: 'スコア 255,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 320,000 以上でクリア', check: (ctx) => ctx.finalScore >= 320000 },
+          { key: 'm1', text: 'スコア 310,000 以上でクリア', check: (ctx) => ctx.finalScore >= 310000 },
           { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
       },
       {
-        id: 14, moves: 20, type: 'score', target: 265000, label: 'スコア 265,000 到達',
+        id: 14, moves: 20, type: 'color', color: COLOR_MAP.green, target: 48, label: '緑玉を 48個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 325,000 以上でクリア', check: (ctx) => ctx.finalScore >= 325000 },
+          { key: 'm1', text: 'スコア 315,000 以上でクリア', check: (ctx) => ctx.finalScore >= 315000 },
           { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '編成に「山﨑」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('山﨑')) }
         ]
       },
       {
-        id: 15, moves: 22, type: 'score', target: 270000, label: 'スコア 270,000 到達',
+        id: 15, moves: 22, type: 'score', target: 260000, label: 'スコア 260,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 330,000 以上でクリア', check: (ctx) => ctx.finalScore >= 330000 },
+          { key: 'm1', text: 'スコア 320,000 以上でクリア', check: (ctx) => ctx.finalScore >= 320000 },
           { key: 'm2', text: '編成レアリティ合計 11 以下', check: (ctx) => ctx.deckStarSum <= 11 },
           { key: 'm3', text: '残り手数 3 以上でクリア', check: (ctx) => ctx.movesLeft >= 3 }
         ]
       },
       {
-        id: 16, moves: 22, type: 'score', target: 275000, label: 'スコア 275,000 到達',
+        id: 16, moves: 22, type: 'color', color: COLOR_MAP.blue, target: 50, label: '青玉を 50個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 335,000 以上でクリア', check: (ctx) => ctx.finalScore >= 335000 },
+          { key: 'm1', text: 'スコア 325,000 以上でクリア', check: (ctx) => ctx.finalScore >= 325000 },
           { key: 'm2', text: '編成レアリティ合計 12 以下', check: (ctx) => ctx.deckStarSum <= 12 },
           { key: 'm3', text: '編成に「山川」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('山川')) }
         ]
       },
       {
-        id: 17, moves: 22, type: 'score', target: 280000, label: 'スコア 280,000 到達',
+        id: 17, moves: 22, type: 'score', target: 270000, label: 'スコア 270,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 340,000 以上でクリア', check: (ctx) => ctx.finalScore >= 340000 },
+          { key: 'm1', text: 'スコア 330,000 以上でクリア', check: (ctx) => ctx.finalScore >= 330000 },
           { key: 'm2', text: '編成レアリティ合計 12 以下', check: (ctx) => ctx.deckStarSum <= 12 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
       },
       {
-        id: 18, moves: 22, type: 'score', target: 285000, label: 'スコア 285,000 到達',
+        id: 18, moves: 22, type: 'color', color: COLOR_MAP.red, target: 52, label: '赤玉を 52個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 350,000 以上でクリア', check: (ctx) => ctx.finalScore >= 350000 },
+          { key: 'm1', text: 'スコア 340,000 以上でクリア', check: (ctx) => ctx.finalScore >= 340000 },
           { key: 'm2', text: '編成レアリティ合計 13 以下', check: (ctx) => ctx.deckStarSum <= 13 },
           { key: 'm3', text: '編成に「森田」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('森田')) }
         ]
       },
       {
-        id: 19, moves: 24, type: 'score', target: 290000, label: 'スコア 290,000 到達',
+        id: 19, moves: 24, type: 'color', color: COLOR_MAP.yellow, target: 54, label: '黄玉を 54個 消去',
         subMissions: [
-          { key: 'm1', text: 'スコア 360,000 以上でクリア', check: (ctx) => ctx.finalScore >= 360000 },
+          { key: 'm1', text: 'スコア 350,000 以上でクリア', check: (ctx) => ctx.finalScore >= 350000 },
           { key: 'm2', text: '編成レアリティ合計 13 以下', check: (ctx) => ctx.deckStarSum <= 13 },
           { key: 'm3', text: '編成に「守屋」がいる', check: (ctx) => ctx.deckNames.some(n => n.includes('守屋')) }
         ]
       },
       {
-        id: 20, moves: 25, type: 'score', target: 300000, label: 'スコア 300,000 到達',
+        id: 20, moves: 25, type: 'score', target: 280000, label: 'スコア 280,000 到達',
         subMissions: [
-          { key: 'm1', text: 'スコア 380,000 以上でクリア', check: (ctx) => ctx.finalScore >= 380000 },
+          { key: 'm1', text: 'スコア 360,000 以上でクリア', check: (ctx) => ctx.finalScore >= 360000 },
           { key: 'm2', text: '編成レアリティ合計 14 以下', check: (ctx) => ctx.deckStarSum <= 14 },
           { key: 'm3', text: '残り手数 4 以上でクリア', check: (ctx) => ctx.movesLeft >= 4 }
         ]
       }
     ];
+
+    function createDefaultSavedDecks(initialCardIds = []) {
+      const decks = [];
+      for (let i = 1; i <= MAX_SAVED_DECKS; i++) {
+        decks.push({
+          id: `deck_${i}`,
+          name: `デッキ${i}`,
+          cardIds: i === 1 ? [...initialCardIds] : []
+        });
+      }
+      return decks;
+    }
 
     function normalizeColor(val) {
       if (!val) return COLOR_MAP.green;
@@ -1274,6 +1447,8 @@
       claimedSetBonuses: [],
       claimedSubMissions: {},
       selectedStageId: 1,
+      activeDeckId: 'deck_1',
+      savedDecks: createDefaultSavedDecks(),
       deckIds: [],
       cards: {}
     };
@@ -1291,13 +1466,37 @@
           };
         });
       }
+
+      const fallbackDeckIds = Array.isArray(parsed.deckIds) ? [...new Set(parsed.deckIds.map(String))] : [];
+      const baseDecks = createDefaultSavedDecks();
+
+      if (Array.isArray(parsed.savedDecks) && parsed.savedDecks.length > 0) {
+        parsed.savedDecks.slice(0, MAX_SAVED_DECKS).forEach((d, idx) => {
+          if (!d || typeof d !== 'object') return;
+          baseDecks[idx] = {
+            id: `deck_${idx + 1}`,
+            name: String(d.name || `デッキ${idx + 1}`).trim() || `デッキ${idx + 1}`,
+            cardIds: Array.isArray(d.cardIds) ? [...new Set(d.cardIds.map(String))].slice(0, DECK_SIZE) : []
+          };
+        });
+      } else if (fallbackDeckIds.length > 0) {
+        baseDecks[0].cardIds = fallbackDeckIds.slice(0, DECK_SIZE);
+      }
+
+      const activeId = (parsed.activeDeckId && baseDecks.some(d => d.id === parsed.activeDeckId))
+        ? parsed.activeDeckId
+        : 'deck_1';
+      const activeDeckObj = baseDecks.find(d => d.id === activeId) || baseDecks[0];
+
       return {
         pt: Math.max(0, Number(parsed.pt) || 0),
         clearedStageIds: Array.isArray(parsed.clearedStageIds) ? parsed.clearedStageIds.map(Number).filter(n => n > 0) : [],
         claimedSetBonuses: Array.isArray(parsed.claimedSetBonuses) ? parsed.claimedSetBonuses.map(Number).filter(n => n > 0) : [],
         claimedSubMissions: parsed.claimedSubMissions && typeof parsed.claimedSubMissions === 'object' ? parsed.claimedSubMissions : {},
         selectedStageId: Math.max(1, Number(parsed.selectedStageId) || 1),
-        deckIds: Array.isArray(parsed.deckIds) ? [...new Set(parsed.deckIds.map(String))] : [],
+        activeDeckId: activeId,
+        savedDecks: baseDecks,
+        deckIds: [...activeDeckObj.cardIds],
         cards: normalizedCards
       };
     }
@@ -1311,7 +1510,18 @@
         }
       });
       saveData.cards = cleanedCards;
-      saveData.deckIds = [...new Set((saveData.deckIds || []).map(String).filter(id => validSet.has(id)))].slice(0, DECK_SIZE);
+
+      saveData.savedDecks = (saveData.savedDecks || []).slice(0, MAX_SAVED_DECKS).map((d, idx) => ({
+        id: `deck_${idx + 1}`,
+        name: String(d?.name || `デッキ${idx + 1}`).trim() || `デッキ${idx + 1}`,
+        cardIds: [...new Set((d?.cardIds || []).map(String).filter(id => validSet.has(id)))].slice(0, DECK_SIZE)
+      }));
+
+      if (!saveData.savedDecks.some(d => d.id === saveData.activeDeckId)) {
+        saveData.activeDeckId = 'deck_1';
+      }
+      const activeDeckObj = saveData.savedDecks.find(d => d.id === saveData.activeDeckId) || saveData.savedDecks[0];
+      saveData.deckIds = [...activeDeckObj.cardIds];
     }
 
     function pickRandomCards(pool, count) {
@@ -1339,7 +1549,10 @@
       selectedRandom.forEach(c => {
         saveData.cards[c.id] = { pullCount: 1, skillPt: 0, charExp: 0 };
       });
-      saveData.deckIds = selectedRandom.map(c => c.id);
+      const ids = selectedRandom.map(c => c.id);
+      saveData.savedDecks = createDefaultSavedDecks(ids);
+      saveData.activeDeckId = 'deck_1';
+      saveData.deckIds = [...ids];
     }
 
     function persistSave() {
@@ -1471,7 +1684,6 @@
         const label = COLOR_LABEL_MAP[col] || '指定色';
         return { desc: `${label}全消去`, targetColor: col, isSpecial: false };
       }
-      // spawnBomb: 入力した数を半径（最大4）として消去（例: 3 → 上下左右3マスずつ＝7×7=49マス）
       if (card.skillType === 'spawnBomb') {
         const rawRadius = parseInt(params[0] || '', 10);
         const baseRadius = Number.isFinite(rawRadius) && rawRadius >= 1
@@ -1482,7 +1694,7 @@
         const maxOffset = radius;
         const areaSize = radius * 2 + 1;
         const areaText = `${areaSize}×${areaSize}`;
-        return { desc: `周囲${areaText}消去`, radius, areaSize, minOffset, maxOffset, areaText, isSpecial: true };
+        return { desc: `周囲${radius}マスを消去`, radius, areaSize, minOffset, maxOffset, areaText, isSpecial: true };
       }
       if (card.skillType === 'convert') {
         const col = normalizeColor(params[0]) || card.color;
@@ -1629,6 +1841,7 @@
       if (name === 'gacha') renderGachaScreen();
       if (name === 'deck') renderDeckAndGrowthScreen(true);
       if (name === 'puzzle') {
+        renderQuickDeckSelect();
         renderDeck();
         renderSubMissionsBar();
       }
@@ -1670,6 +1883,7 @@
     const missionProgressEl = document.getElementById('mission-progress');
     const subMissionsBarEl = document.getElementById('sub-missions-bar');
     const subBannerEl = document.getElementById('sub-banner');
+    const quickDeckSelectEl = document.getElementById('quick-deck-select');
     const deckAreaEl = document.getElementById('deck-area');
     const cutinOverlayEl = document.getElementById('cutin-overlay');
     const resultOverlayEl = document.getElementById('result-overlay');
@@ -1678,15 +1892,51 @@
       return STAGES.find(s => s.id === saveData.selectedStageId) || STAGES[0];
     }
 
+    function getActiveDeckObj() {
+      return saveData.savedDecks.find(d => d.id === saveData.activeDeckId) || saveData.savedDecks[0];
+    }
+
+    function renderQuickDeckSelect() {
+      if (!quickDeckSelectEl) return;
+      quickDeckSelectEl.innerHTML = '';
+      saveData.savedDecks.forEach((d, idx) => {
+        const count = (d.cardIds || []).length;
+        const opt = document.createElement('option');
+        opt.value = d.id;
+        opt.textContent = `${d.name} (${count}/5人)`;
+        quickDeckSelectEl.appendChild(opt);
+      });
+      quickDeckSelectEl.value = saveData.activeDeckId || 'deck_1';
+    }
+
+    quickDeckSelectEl.addEventListener('change', (e) => {
+      const nextId = e.target.value;
+      const targetDeck = saveData.savedDecks.find(d => d.id === nextId);
+      if (!targetDeck) return;
+      saveData.activeDeckId = targetDeck.id;
+      saveData.deckIds = [...targetDeck.cardIds];
+      persistSave();
+      buildActiveDeck();
+      renderDeck();
+      renderSubMissionsBar();
+    });
+
     function buildActiveDeck() {
       const ownedCards = masterCards.filter(c => (saveData.cards[c.id]?.pullCount || 0) > 0);
-      const validIds = [...new Set(saveData.deckIds.map(String))].filter(id => (saveData.cards[id]?.pullCount || 0) > 0);
+      const activeDeckObj = getActiveDeckObj();
+      const validIds = [...new Set((activeDeckObj?.cardIds || saveData.deckIds || []).map(String))]
+        .filter(id => (saveData.cards[id]?.pullCount || 0) > 0);
+
       for (const c of ownedCards) {
         if (validIds.length >= DECK_SIZE) break;
         if (!validIds.includes(c.id)) validIds.push(c.id);
       }
-      saveData.deckIds = validIds.slice(0, DECK_SIZE);
-      deck = saveData.deckIds.map((id, deckIdx) => {
+
+      const finalIds = validIds.slice(0, DECK_SIZE);
+      activeDeckObj.cardIds = [...finalIds];
+      saveData.deckIds = [...finalIds];
+
+      deck = finalIds.map((id, deckIdx) => {
         const base = masterCards.find(c => c.id === id) || masterCards[0];
         if (!base) return null;
         return {
@@ -1696,6 +1946,8 @@
           maxGauge: getEffectiveMaxGauge(base)
         };
       }).filter(Boolean);
+
+      renderQuickDeckSelect();
     }
 
     function getDeckTotalParam() {
@@ -2241,7 +2493,7 @@
             }
           }
 
-          triggerBoardSpecialEffect(`${member.name}：周囲${info.areaText}を消去`);
+          triggerBoardSpecialEffect(`${member.name}：${info.desc}`);
 
           if (targets.length === 0) {
             applyGravity();
@@ -2708,6 +2960,53 @@
       });
     }
 
+    function renderGachaPoolList(pack) {
+      const listEl = document.getElementById('gacha-pool-list');
+      const summaryEl = document.getElementById('gacha-pool-summary');
+      if (!listEl || !summaryEl) return;
+
+      const pool = masterCards
+        .filter(c => !isExcludedGachaPack(pack) && (c.packs || []).includes(pack))
+        .sort((a, b) => {
+          const starDiff = getStarNumeric(b.rarity) - getStarNumeric(a.rarity);
+          if (starDiff !== 0) return starDiff;
+          return String(a.id).localeCompare(String(b.id));
+        });
+
+      const ownedKinds = pool.filter(c => (saveData.cards[c.id]?.pullCount || 0) > 0).length;
+      summaryEl.textContent = `所持 ${ownedKinds} / ${pool.length} 種`;
+
+      listEl.innerHTML = '';
+      if (pool.length === 0) {
+        listEl.innerHTML = '<div style="font-size:11px; color:#666;">このパックの収録カードはありません。</div>';
+        return;
+      }
+
+      pool.forEach(card => {
+        const pullCount = Number(saveData.cards[card.id]?.pullCount || 0);
+        const isOwned = pullCount > 0;
+        const skillInfo = getLeveledSkillInfo(card);
+
+        const item = document.createElement('div');
+        item.className = 'gacha-pool-item' + (isOwned ? ' owned' : '');
+        item.innerHTML = `
+          <div class="pool-mini-avatar">${createAvatarHTML(card)}</div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:bold; color:${getGaugeColor(card.color)}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              ${card.rarity} ${card.name}
+            </div>
+            <div style="font-size:10px; color:#555;">
+              レート:${card.rate} ／ ${skillInfo.desc}
+            </div>
+            <span class="owned-badge ${isOwned ? 'yes' : 'no'}">
+              ${isOwned ? `所持 ${pullCount}枚` : '未所持'}
+            </span>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
     function renderGachaScreen() {
       updateHeaderUI();
       const selectEl = document.getElementById('gacha-pack-select');
@@ -2730,7 +3029,12 @@
       if (packs.length > 0) {
         selectEl.value = packs.includes(currentVal) ? currentVal : packs[0];
       }
+      renderGachaPoolList(selectEl.value || '');
     }
+
+    document.getElementById('gacha-pack-select').addEventListener('change', (e) => {
+      renderGachaPoolList(e.target.value || '');
+    });
 
     function drawFromPool(pool, star2OrAboveOnly = false) {
       const candidates = star2OrAboveOnly
@@ -2831,6 +3135,7 @@
 
       persistSave();
       buildActiveDeck();
+      renderGachaPoolList(pack);
 
       if (firstTopCard) {
         setTimeout(() => {
@@ -2846,10 +3151,68 @@
       runGachaPull(11, PT_PER_11PULL, true);
     });
 
+    let editingDeckId = 'deck_1';
     let tempDeckIds = [];
     const deckSortSelectEl = document.getElementById('deck-sort-select');
+    const deckNameInputEl = document.getElementById('deck-name-input');
+    const deckSlotsStripEl = document.getElementById('deck-slots-strip');
 
     deckSortSelectEl.addEventListener('change', () => {
+      renderDeckAndGrowthScreen(false);
+    });
+
+    deckNameInputEl.addEventListener('input', (e) => {
+      const target = saveData.savedDecks.find(d => d.id === editingDeckId);
+      if (!target) return;
+      target.name = String(e.target.value || '').trim() || target.id.replace('deck_', 'デッキ');
+      renderDeckSlotsStrip();
+      renderQuickDeckSelect();
+    });
+
+    function renderDeckSlotsStrip() {
+      if (!deckSlotsStripEl) return;
+      deckSlotsStripEl.innerHTML = '';
+      saveData.savedDecks.forEach((d, idx) => {
+        const count = (d.cardIds || []).length;
+        const isEditing = d.id === editingDeckId;
+        const isActive = d.id === saveData.activeDeckId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'deck-slot-btn' + (isEditing ? ' active-slot' : (count > 0 ? ' has-cards' : ''));
+        btn.textContent = `${d.name}${isActive ? '★' : ''} (${count}/5)`;
+        btn.title = `${d.name}（${count}/5人）${isActive ? ' [使用中]' : ''}`;
+        btn.addEventListener('click', () => {
+          editingDeckId = d.id;
+          renderDeckAndGrowthScreen(true);
+        });
+        deckSlotsStripEl.appendChild(btn);
+      });
+    }
+
+    document.getElementById('copy-deck-btn').addEventListener('click', () => {
+      const candidates = saveData.savedDecks.filter(d => d.id !== editingDeckId);
+      if (candidates.length === 0) return;
+      const labels = candidates.map((d, idx) => `${idx + 1}: ${d.name} (${d.cardIds.length}/5人)`).join('\n');
+      const input = prompt(`現在の5人をどのデッキ枠へ複製しますか？番号を入力してください:\n${labels}`, '1');
+      if (!input) return;
+      const num = parseInt(input, 10);
+      if (!Number.isFinite(num) || num < 1 || num > candidates.length) {
+        alert('正しい番号を入力してください。');
+        return;
+      }
+      const dest = candidates[num - 1];
+      dest.cardIds = [...new Set(tempDeckIds.map(String))].slice(0, DECK_SIZE);
+      persistSave();
+      renderDeckSlotsStrip();
+      renderQuickDeckSelect();
+      alert(`${dest.name} に複製しました。`);
+    });
+
+    document.getElementById('clear-deck-btn').addEventListener('click', () => {
+      tempDeckIds = [];
+      const target = saveData.savedDecks.find(d => d.id === editingDeckId);
+      if (target) target.cardIds = [];
+      persistSave();
       renderDeckAndGrowthScreen(false);
     });
 
@@ -2891,9 +3254,19 @@
 
     function renderDeckAndGrowthScreen(resetTemp = false) {
       updateHeaderUI();
-      if (resetTemp) {
-        tempDeckIds = [...new Set(saveData.deckIds.map(String))];
+      if (!saveData.savedDecks.some(d => d.id === editingDeckId)) {
+        editingDeckId = saveData.activeDeckId || 'deck_1';
       }
+      const editingDeck = saveData.savedDecks.find(d => d.id === editingDeckId) || saveData.savedDecks[0];
+
+      if (resetTemp) {
+        tempDeckIds = [...new Set((editingDeck?.cardIds || []).map(String))];
+      }
+      if (deckNameInputEl && editingDeck) {
+        deckNameInputEl.value = editingDeck.name;
+      }
+      renderDeckSlotsStrip();
+
       const countEl = document.getElementById('selected-deck-count');
       if (countEl) countEl.textContent = tempDeckIds.length;
 
@@ -3019,12 +3392,18 @@
         alert(`メンバーを${DECK_SIZE}人選択してください。`);
         return;
       }
-      saveData.deckIds = uniquePicked;
+      const target = saveData.savedDecks.find(d => d.id === editingDeckId) || saveData.savedDecks[0];
+      const nextName = String(deckNameInputEl?.value || '').trim();
+      if (nextName) target.name = nextName;
+      target.cardIds = uniquePicked;
+      saveData.activeDeckId = target.id;
+      saveData.deckIds = [...uniquePicked];
       persistSave();
       buildActiveDeck();
       renderDeck();
+      renderDeckSlotsStrip();
       renderSubMissionsBar();
-      alert('5人デッキを確定しました。');
+      alert(`${target.name} を保存し、使用デッキに確定しました。`);
     });
 
     document.getElementById('retry-stage-btn').addEventListener('click', () => {
